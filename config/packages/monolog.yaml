@@ -1,0 +1,90 @@
+monolog:
+    channels:
+        - deprecation
+        # Journal technique des acces Oracle : requete, duree, nombre de lignes,
+        # perimetre applique, erreurs ORA.
+        - oracle
+        # Journal fonctionnel : consultation d'un indicateur, execution d'un
+        # controle, export genere, par quel utilisateur et sur quel perimetre.
+        - business
+
+when@dev:
+    monolog:
+        handlers:
+            main:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.log"
+                level: debug
+                channels: ["!event", "!oracle", "!business"]
+            oracle:
+                type: stream
+                path: "%kernel.logs_dir%/oracle_%kernel.environment%.log"
+                level: debug
+                channels: [oracle]
+            business:
+                type: stream
+                path: "%kernel.logs_dir%/business_%kernel.environment%.log"
+                level: debug
+                channels: [business]
+            console:
+                type: console
+                process_psr_3_messages: false
+                # oracle et business ont leurs propres fichiers : les exclure
+                # evite de noyer la sortie des commandes console.
+                channels: ["!event", "!doctrine", "!console", "!oracle", "!business"]
+
+when@test:
+    monolog:
+        handlers:
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                channels: ["!event"]
+            nested:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.log"
+                level: debug
+
+when@prod:
+    monolog:
+        handlers:
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                channels: ["!deprecation", "!oracle", "!business"]
+                buffer_size: 50
+            nested:
+                type: stream
+                path: php://stderr
+                level: debug
+                formatter: monolog.formatter.json
+            # Les journaux Oracle et metier sont conserves en entier, sans
+            # fingers_crossed : ils constituent la piste d'audit et doivent
+            # etre exploitables meme en l'absence d'erreur.
+            oracle:
+                type: rotating_file
+                path: "%kernel.logs_dir%/oracle.log"
+                level: info
+                max_files: 30
+                channels: [oracle]
+                formatter: monolog.formatter.json
+            business:
+                type: rotating_file
+                path: "%kernel.logs_dir%/business.log"
+                level: info
+                max_files: 90
+                channels: [business]
+                formatter: monolog.formatter.json
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: ["!event", "!doctrine"]
+            deprecation:
+                type: stream
+                channels: [deprecation]
+                path: php://stderr
+                formatter: monolog.formatter.json

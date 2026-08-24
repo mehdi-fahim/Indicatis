@@ -1,0 +1,81 @@
+doctrine:
+    dbal:
+        default_connection: default
+
+        connections:
+            # ------------------------------------------------------------------
+            # Base APPLICATIVE : inscriptible, pilotee par l'ORM et les migrations.
+            # Contient uniquement les metadonnees de l'application (utilisateurs,
+            # agences, services, historique des controles, journal d'execution).
+            # ------------------------------------------------------------------
+            default:
+                url: '%env(resolve:DATABASE_URL)%'
+                profiling_collect_backtrace: '%kernel.debug%'
+
+            # ------------------------------------------------------------------
+            # Base METIER Oracle : LECTURE SEULE.
+            #
+            # Aucun entity manager n'est declare sur cette connexion : aucune
+            # entite n'y est mappee, donc aucun flush() ne peut la cibler.
+            # Le middleware App\Oracle\ReadOnly\ReadOnlyDriverMiddleware y est
+            # attache et refuse toute requete qui n'est pas une lecture.
+            #
+            # Pour un acces par TNS / SCAN / Data Guard, remplacer host, port et
+            # servicename par la seule cle connectstring.
+            # Pour un SID au lieu d'un nom de service, remplacer servicename
+            # par dbname.
+            # ------------------------------------------------------------------
+            oracle:
+                driver: 'oci8'
+                host: '%env(ORACLE_HOST)%'
+                port: '%env(int:ORACLE_PORT)%'
+                servicename: '%env(ORACLE_SERVICE)%'
+                user: '%env(ORACLE_USER)%'
+                password: '%env(ORACLE_PASSWORD)%'
+                charset: '%env(ORACLE_CHARSET)%'
+                server_version: '%env(ORACLE_SERVER_VERSION)%'
+                profiling_collect_backtrace: '%kernel.debug%'
+
+    orm:
+        default_entity_manager: default
+        entity_managers:
+            default:
+                connection: default
+                validate_xml_mapping: true
+                naming_strategy: doctrine.orm.naming_strategy.underscore
+                auto_mapping: true
+                mappings:
+                    App:
+                        type: attribute
+                        is_bundle: false
+                        dir: '%kernel.project_dir%/src/Entity'
+                        prefix: 'App\Entity'
+                        alias: App
+            # Volontairement : aucun entity manager sur la connexion "oracle".
+
+when@test:
+    doctrine:
+        dbal:
+            connections:
+                default:
+                    dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+
+when@prod:
+    doctrine:
+        orm:
+            entity_managers:
+                default:
+                    query_cache_driver:
+                        type: pool
+                        pool: doctrine.system_cache_pool
+                    result_cache_driver:
+                        type: pool
+                        pool: doctrine.result_cache_pool
+
+    framework:
+        cache:
+            pools:
+                doctrine.result_cache_pool:
+                    adapter: cache.app
+                doctrine.system_cache_pool:
+                    adapter: cache.system

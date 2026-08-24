@@ -1,0 +1,46 @@
+parameters:
+    app.sql_dir: '%kernel.project_dir%/sql'
+
+    # Correspondance MGGUT_COD (Oracle) => roles Symfony.
+    # Exemple : { ADMIN: ['ROLE_ADMIN'], MANAGER: ['ROLE_MANAGER'] }
+    app.auth.role_map: {}
+
+    # Correspondance MGUTI_COD (Oracle) => roles Symfony (prioritaire sur role_map).
+    app.auth.user_role_map:
+        MFAHIM: ['ROLE_ADMIN']
+
+    app.auth.default_roles: ['ROLE_USER']
+
+    # Compte de test local, utilise uniquement en environnement "test".
+    app.users:
+        admin:
+            password_hash: '%env(ADMIN_PASSWORD_HASH)%'
+            display_name: 'Administrateur test'
+            roles: ['ROLE_ADMIN']
+            agencies: []
+            services: []
+        standard:
+            password_hash: '%env(ADMIN_PASSWORD_HASH)%'
+            display_name: 'Utilisateur standard'
+            roles: ['ROLE_USER']
+            agencies: []
+            services: []
+
+    app.agencies: []
+    app.services: []
+
+    app.admin.page_size: 25
+
+    # Echantillon vacance (20 lots) — structure identique a l'export Oracle.
+    app.vacancy.sample_path: '%kernel.project_dir%/data/fixtures/vacancy/VACANCES_202608241509.csv'
+
+    # Jeu de donnees pour l'administration en environnement de test.
+    app.admin.demo_users:
+        - { code: 'ADMIN', last_name: 'Test', first_name: 'Administrateur', group_code: 'ADM', tier_code: '001', state: 'A' }
+        - { code: 'MANAGER1', last_name: 'Martin', first_name: 'Sophie', group_code: 'LOC', tier_code: '002', state: 'A' }
+        - { code: 'USER01', last_name: 'Durand', first_name: 'Paul', group_code: 'LOC', tier_code: '002', state: 'A' }
+
+    app.admin.demo_services:
+        - { code: 'ADM', name: 'Administration' }
+        - { code: 'LOC', name: 'Location' }
+        - { code: 'COMPTA', name: 'Comptabilite' }

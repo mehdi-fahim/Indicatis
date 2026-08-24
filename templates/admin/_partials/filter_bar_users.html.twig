@@ -1,0 +1,8 @@
+<section class="panel p-5">
+    {{ form_start(filterForm, { attr: { class: 'grid gap-4 md:grid-cols-[1fr_1fr_auto_auto] md:items-end' } }) }}
+        <div class="min-w-0">{{ form_row(filterForm.userCode) }}</div>
+        <div class="min-w-0">{{ form_row(filterForm.serviceCode) }}</div>
+        <div class="min-w-[7rem]">{{ form_widget(filterForm.submit) }}</div>
+        <div class="min-w-[7rem]">{{ form_widget(filterForm.reset) }}</div>
+    {{ form_end(filterForm) }}
+</section>

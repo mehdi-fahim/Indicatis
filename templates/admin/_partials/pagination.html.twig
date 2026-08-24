@@ -1,0 +1,42 @@
+{% if pagination.totalPages() > 1 %}
+    <nav class="flex flex-col gap-3 border-t border-ink-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between" aria-label="Pagination">
+        <p class="text-sm text-ink-600">
+            Affichage de
+            <span class="font-medium tabular text-ink-900">{{ pagination.firstItem() }}</span>
+            a
+            <span class="font-medium tabular text-ink-900">{{ pagination.lastItem() }}</span>
+            sur
+            <span class="font-medium tabular text-ink-900">{{ pagination.totalItems }}</span>
+        </p>
+
+        <div class="flex items-center gap-2">
+            {% set query = app.request.query.all|merge({ page: pagination.page - 1 }) %}
+            {% if pagination.hasPrevious() %}
+                <a href="{{ path(route, query) }}"
+                   class="btn-secondary px-3 py-1.5 text-sm">
+                    Precedent
+                </a>
+            {% else %}
+                <span class="cursor-not-allowed rounded-lg border border-ink-100 bg-ink-50 px-3 py-1.5 text-sm text-ink-400">
+                    Precedent
+                </span>
+            {% endif %}
+
+            <span class="px-2 text-sm tabular text-ink-600">
+                Page {{ pagination.page }} / {{ pagination.totalPages() }}
+            </span>
+
+            {% set query = app.request.query.all|merge({ page: pagination.page + 1 }) %}
+            {% if pagination.hasNext() %}
+                <a href="{{ path(route, query) }}"
+                   class="btn-secondary px-3 py-1.5 text-sm">
+                    Suivant
+                </a>
+            {% else %}
+                <span class="cursor-not-allowed rounded-lg border border-ink-100 bg-ink-50 px-3 py-1.5 text-sm text-ink-400">
+                    Suivant
+                </span>
+            {% endif %}
+        </div>
+    </nav>
+{% endif %}

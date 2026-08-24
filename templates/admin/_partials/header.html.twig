@@ -1,0 +1,13 @@
+<header class="panel panel-accent p-6 sm:p-8">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-200">Administration</p>
+            <h2 class="mt-2 text-2xl font-semibold tracking-tight text-white">{{ title }}</h2>
+            <p class="mt-2 max-w-2xl text-sm text-brand-100/90">{{ description }}</p>
+        </div>
+        <div class="shrink-0 rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-center backdrop-blur-sm">
+            <p class="text-2xl font-semibold tabular text-white">{{ count }}</p>
+            <p class="text-xs uppercase tracking-wide text-brand-100/80">resultat{{ count > 1 ? 's' : '' }}</p>
+        </div>
+    </div>
+</header>

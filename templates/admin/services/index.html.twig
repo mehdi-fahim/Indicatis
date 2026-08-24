@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Services — Indicatis{% endblock %}
+
+{% block body %}
+    <div class="mx-auto max-w-7xl space-y-6">
+        {% include 'admin/_partials/header.html.twig' with {
+            title: 'Services metier',
+            description: 'Referentiel des services Oracle (MGGUT).',
+            count: pagination.totalItems,
+        } %}
+
+        {% include 'admin/_partials/filter_bar_services.html.twig' %}
+
+        <section class="panel overflow-hidden">
+            {% if pagination.items is empty %}
+                {% include 'admin/_partials/empty_state.html.twig' with {
+                    message: 'Aucun service ne correspond aux filtres selectionnes.',
+                } %}
+            {% else %}
+                <div class="overflow-x-auto">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Code service</th>
+                                <th>Libelle</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for service in pagination.items %}
+                                <tr>
+                                    <td class="font-medium text-ink-900 tabular">{{ service.code }}</td>
+                                    <td>{{ service.name ?: service.code }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% include 'admin/_partials/pagination.html.twig' with { route: 'app_admin_services' } %}
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

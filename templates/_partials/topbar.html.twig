@@ -1,0 +1,24 @@
+<header class="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between border-b border-ink-200/80 bg-white/80 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+    <div class="min-w-0">
+        <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-400">Indicatis</p>
+        <h1 class="truncate text-lg font-semibold tracking-tight text-ink-900">
+            {{ page_title|default('Indicatis') }}
+        </h1>
+    </div>
+
+    {% if app.user %}
+        <div class="flex items-center gap-3 sm:gap-4">
+            <div class="hidden text-right sm:block">
+                <p class="text-sm font-medium leading-tight text-ink-900">{{ app.user.displayName }}</p>
+                <p class="text-xs leading-tight text-ink-500">{{ scope is defined ? scope.describe : '' }}</p>
+            </div>
+
+            <div class="hidden h-8 w-px bg-ink-200 sm:block"></div>
+
+            <a href="{{ path('app_logout') }}"
+               class="rounded-lg border border-ink-200 bg-white px-3 py-2 text-sm font-medium text-ink-600 shadow-sm transition hover:border-ink-300 hover:bg-ink-50 hover:text-ink-900">
+                Deconnexion
+            </a>
+        </div>
+    {% endif %}
+</header>

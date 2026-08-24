@@ -1,0 +1,228 @@
+@import "tailwindcss";
+
+/*
+ * Design system Indicatis — outil de pilotage destine au COMEX.
+ * Palette sobre, contraste eleve, accents premium discrets.
+ */
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+    --color-ink-50: #f7f8fb;
+    --color-ink-100: #eef1f6;
+    --color-ink-200: #d8dee9;
+    --color-ink-300: #b4bfd0;
+    --color-ink-400: #8895ab;
+    --color-ink-500: #667488;
+    --color-ink-600: #505d72;
+    --color-ink-700: #414b5c;
+    --color-ink-800: #363f4e;
+    --color-ink-900: #1f2633;
+    --color-ink-950: #121722;
+
+    --color-brand-50: #eef4ff;
+    --color-brand-100: #d8e6ff;
+    --color-brand-200: #b8d0ff;
+    --color-brand-400: #5b8ff0;
+    --color-brand-500: #3b6fe0;
+    --color-brand-600: #2b56c4;
+    --color-brand-700: #24469f;
+    --color-brand-800: #1e3a82;
+    --color-brand-900: #162d66;
+
+    --color-accent-400: #d4af37;
+    --color-accent-500: #c9a227;
+    --color-accent-600: #a8861f;
+
+    --color-ok-500: #10906a;
+    --color-ok-100: #d5f2e6;
+    --color-warn-500: #c07806;
+    --color-warn-100: #fdf0d5;
+    --color-alert-500: #c8342f;
+    --color-alert-100: #fbe0de;
+
+    --shadow-panel: 0 1px 2px rgb(18 23 34 / 0.04), 0 8px 24px rgb(18 23 34 / 0.06);
+    --shadow-panel-lg: 0 4px 6px rgb(18 23 34 / 0.04), 0 20px 48px rgb(18 23 34 / 0.1);
+}
+
+@layer base {
+    body {
+        font-family: var(--font-sans);
+        background-image:
+            radial-gradient(ellipse 80% 50% at 50% -20%, rgb(59 111 224 / 0.08), transparent),
+            linear-gradient(to bottom, var(--color-ink-50), var(--color-ink-100));
+    }
+}
+
+@layer components {
+    .panel {
+        @apply rounded-2xl border border-ink-200/80 bg-white shadow-[var(--shadow-panel)];
+    }
+
+    .panel-accent {
+        @apply rounded-2xl border border-brand-700/30 bg-gradient-to-br from-brand-700 via-brand-800 to-brand-900 shadow-[var(--shadow-panel-lg)];
+    }
+
+    .data-table {
+        @apply w-full text-sm;
+    }
+
+    .data-table thead {
+        @apply bg-ink-50/80;
+    }
+
+    .data-table th {
+        @apply px-5 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-ink-500;
+    }
+
+    .data-table td {
+        @apply border-t border-ink-100 px-5 py-3.5 text-ink-700;
+    }
+
+    .data-table tbody tr {
+        @apply transition hover:bg-brand-50/40;
+    }
+
+    .badge {
+        @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+    }
+
+    .badge-brand {
+        @apply bg-brand-100 text-brand-700;
+    }
+
+    .badge-ok {
+        @apply bg-ok-100 text-ok-500;
+    }
+
+    .badge-warn {
+        @apply bg-warn-100 text-warn-500;
+    }
+
+    .btn-primary {
+        @apply inline-flex items-center justify-center rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30;
+    }
+
+    .btn-secondary {
+        @apply inline-flex items-center justify-center rounded-lg border border-ink-300 bg-ink-50 px-4 py-2.5 text-sm font-semibold text-ink-700 shadow-sm transition hover:border-ink-400 hover:bg-ink-100 focus:outline-none focus:ring-2 focus:ring-brand-500/20;
+    }
+
+    .kpi-card {
+        @apply relative overflow-hidden rounded-2xl border border-ink-200/80 bg-white p-5 shadow-[var(--shadow-panel)];
+    }
+
+    .kpi-card::before {
+        content: '';
+        @apply absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-500 via-accent-500 to-brand-400;
+    }
+
+    .kpi-strip {
+        @apply grid grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-ink-100;
+    }
+
+    .kpi-strip-item {
+        @apply flex min-h-[5.5rem] flex-col justify-between px-4 py-3 lg:py-4;
+    }
+
+    .kpi-strip-label {
+        @apply min-h-[2rem] text-[10px] font-semibold uppercase leading-tight tracking-wider text-ink-500;
+    }
+
+    .kpi-strip-value {
+        @apply text-xl font-semibold leading-none text-ink-900;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-strip-footer {
+        @apply mt-2 flex items-center justify-between gap-2;
+    }
+
+    .sidebar-brand-glow {
+        background:
+            radial-gradient(circle at 20% 0%, rgb(59 111 224 / 0.35), transparent 45%),
+            linear-gradient(180deg, var(--color-ink-950) 0%, #0f1520 100%);
+    }
+
+    .vacancy-tab-nav {
+        @apply grid grid-cols-2 gap-1 p-1.5 sm:grid-cols-4;
+    }
+
+    .vacancy-tab-btn {
+        @apply w-full rounded-xl px-3 py-2.5 text-center text-sm font-semibold text-ink-600 transition hover:bg-ink-50 hover:text-ink-900;
+    }
+
+    .vacancy-tab-btn[data-active="true"] {
+        @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700 hover:text-white;
+    }
+
+    .vacancy-kpi-card {
+        @apply rounded-2xl p-4 shadow-[var(--shadow-panel)];
+    }
+
+    .vacancy-kpi-card--teal { background: #0d7377; color: #fff; }
+    .vacancy-kpi-card--gold { background: #c9a227; color: #1f2633; }
+    .vacancy-kpi-card--cyan { background: #17a2b8; color: #fff; }
+    .vacancy-kpi-card--green { background: #10906a; color: #fff; }
+
+    .vacancy-agency-table .vacancy-th-total { @apply bg-brand-100 text-brand-800; }
+    .vacancy-agency-table .vacancy-th-conjonct { @apply bg-warn-100 text-warn-500; }
+    .vacancy-agency-table .vacancy-th-struct { @apply bg-ok-100 text-ok-500; }
+
+    .chart-panel-header {
+        @apply flex items-start justify-between gap-2;
+    }
+
+    .chart-canvas-wrap {
+        @apply relative w-full min-h-0;
+    }
+
+    .chart-canvas-wrap > div,
+    .chart-zoom-canvas-wrap > div {
+        position: relative !important;
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    .chart-canvas-wrap canvas,
+    .chart-zoom-canvas-wrap canvas {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        max-width: 100%;
+    }
+
+    .chart-zoom-btn {
+        @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-ink-200 bg-white text-ink-600 shadow-sm transition hover:border-brand-400 hover:bg-brand-50 hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20;
+    }
+
+    .chart-zoom-btn svg {
+        @apply h-[18px] w-[18px];
+    }
+
+    .chart-zoom-modal {
+        @apply fixed inset-0 z-50 flex items-center justify-center bg-ink-950/50 p-4 backdrop-blur-sm;
+    }
+
+    .chart-zoom-dialog {
+        @apply flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden shadow-[var(--shadow-panel-lg)];
+    }
+
+    .chart-zoom-canvas-wrap {
+        @apply relative h-[32rem] min-h-0 w-full flex-1 px-4 py-4;
+    }
+
+    .chart-zoom-close {
+        @apply inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-400 transition hover:bg-ink-100 hover:text-ink-700;
+    }
+
+    .chart-zoom-close svg {
+        @apply h-5 w-5;
+    }
+}
+
+.tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+.uppercase {
+    text-transform: uppercase;
+}

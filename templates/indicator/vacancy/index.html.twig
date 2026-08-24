@@ -1,0 +1,337 @@
+{% extends 'base.html.twig' %}
+
+{% set tabs = indicator.tabs %}
+
+{% block title %}Vacance du patrimoine — Indicatis{% endblock %}
+
+{% block body %}
+    <div class="mx-auto max-w-7xl space-y-4"
+         data-controller="vacancy-tabs indicator-charts chart-zoom"
+         data-action="keydown@window->chart-zoom#closeOnEscape"
+         data-vacancy-tabs-active-value="global"
+         data-vacancy-tabs-descriptions-value="{{ {
+             global: tabs.global.description,
+             current: tabs.current.description,
+             structural: tabs.structural.description,
+             synthesis: tabs.synthesis.description
+         }|json_encode|e('html_attr') }}"
+         data-indicator-charts-config-value="{{ indicator.charts_config|json_encode|e('html_attr') }}">
+
+        {# En-tete #}
+        <section class="panel panel-accent overflow-hidden px-5 py-4 sm:px-6">
+            <div class="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-400">Indicateur</p>
+                        <span class="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-brand-100">Donnees reelles</span>
+                        <span class="rounded-full border border-accent-400/40 bg-accent-400/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-accent-200">{{ indicator.total_lots|number_format(0, ',', ' ') }} logements</span>
+                    </div>
+                    <h2 class="mt-1 text-xl font-semibold tracking-tight text-white sm:text-2xl">Vacance du patrimoine</h2>
+                    <p class="mt-1 text-xs text-brand-100/80">{{ indicator.source|default('Requete Oracle — consultation') }}</p>
+                </div>
+                <div class="flex shrink-0 flex-wrap gap-2 text-xs text-brand-100">
+                    <span class="rounded-md border border-white/15 bg-white/10 px-2.5 py-1">{{ indicator.period_label }}</span>
+                    <span class="rounded-md border border-white/15 bg-white/10 px-2.5 py-1">MAJ {{ indicator.updated_at }}</span>
+                </div>
+            </div>
+        </section>
+
+        {# Onglets + description + exports #}
+        <section class="panel overflow-hidden">
+            <nav class="vacancy-tab-nav" role="tablist" aria-label="Categories vacance">
+                <button type="button" role="tab" class="vacancy-tab-btn" data-vacancy-tabs-target="btn" data-vacancy-tab="global" data-action="vacancy-tabs#select">Global</button>
+                <button type="button" role="tab" class="vacancy-tab-btn" data-vacancy-tabs-target="btn" data-vacancy-tab="current" data-action="vacancy-tabs#select">Vacance du jour</button>
+                <button type="button" role="tab" class="vacancy-tab-btn" data-vacancy-tabs-target="btn" data-vacancy-tab="structural" data-action="vacancy-tabs#select">Structurelle</button>
+                <button type="button" role="tab" class="vacancy-tab-btn" data-vacancy-tabs-target="btn" data-vacancy-tab="synthesis" data-action="vacancy-tabs#select">Synthese</button>
+            </nav>
+            <div class="flex flex-col gap-3 border-t border-ink-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-sm text-ink-600" data-vacancy-tabs-target="description">{{ tabs.global.description }}</p>
+                <div class="flex shrink-0 gap-2">
+                    <a href="{{ path('app_indicator_vacancy_export_csv') }}" class="btn-secondary px-3 py-1.5 text-xs">CSV</a>
+                    <a href="{{ path('app_indicator_vacancy_export_pdf') }}" class="btn-secondary px-3 py-1.5 text-xs">PDF</a>
+                </div>
+            </div>
+        </section>
+
+        {# ── ONGLET GLOBAL ── #}
+        <div data-vacancy-tabs-target="panel" data-vacancy-tab-panel="global" class="space-y-4">
+            <section class="panel overflow-hidden">
+                <div class="kpi-strip">
+                    {% for kpi in tabs.global.kpis %}
+                        <article class="kpi-strip-item {{ not loop.last ? 'border-b border-ink-100 lg:border-b-0' : '' }}">
+                            <p class="kpi-strip-label">{{ kpi.label }}</p>
+                            <p class="kpi-strip-value">{{ kpi.value }}</p>
+                            <div class="kpi-strip-footer">
+                                <span class="truncate text-[11px] text-ink-500">{{ kpi.hint }}</span>
+                                {% if kpi.delta %}<span class="badge shrink-0 badge-brand">{{ kpi.delta }}</span>{% endif %}
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <div class="grid gap-4 xl:grid-cols-3">
+                {% if tabs.global.charts.patrimoine_compare is defined %}
+                    {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                        title: 'Patrimoine logements — comparaison',
+                        subtitle: 'Comparaison mois de reference vs Janvier (NBLOG)',
+                        chart_key: 'global:patrimoine_compare',
+                        height: 'h-72',
+                        class: 'xl:col-span-2'
+                    } %}
+
+                    <section class="panel flex flex-col justify-center p-5">
+                        {% if tabs.global.variation %}
+                            <p class="text-[10px] font-semibold uppercase tracking-wider text-ink-500">Variation</p>
+                            <p class="mt-2 text-2xl font-bold text-ink-900">{{ tabs.global.variation.label }}</p>
+                        {% endif %}
+                        {% if tabs.global.comment %}
+                            <p class="mt-4 text-sm leading-relaxed text-ink-600">{{ tabs.global.comment }}</p>
+                        {% endif %}
+                    </section>
+
+                    {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                        title: 'Evolution du patrimoine (12 mois)',
+                        subtitle: 'Logements occupes et lots vacants (12 mois)',
+                        chart_key: 'global:patrimoine_evolution',
+                        height: 'h-72',
+                        class: 'xl:col-span-3'
+                    } %}
+                {% else %}
+                    {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                        title: 'Evolution globale (12 mois)',
+                        subtitle: 'Lots vacants et taux de vacance',
+                        chart_key: 'global:trend',
+                        height: 'h-72',
+                        class: 'xl:col-span-3'
+                    } %}
+                {% endif %}
+            </div>
+
+            <div class="grid gap-4 lg:grid-cols-2">
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Repartition mensuelle vacance',
+                    subtitle: 'Conjoncturelle · structurelle · demolition',
+                    chart_key: 'global:split_monthly',
+                    height: 'h-72'
+                } %}
+
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Parc par typologie',
+                    subtitle: 'Requete lots larges',
+                    chart_key: 'global:typology_all',
+                    height: 'h-72'
+                } %}
+            </div>
+        </div>
+
+        {# ── ONGLET VACANCE DU JOUR ── #}
+        <div data-vacancy-tabs-target="panel" data-vacancy-tab-panel="current" hidden class="space-y-4">
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {% for kpi in tabs.current.kpis %}
+                    <article class="vacancy-kpi-card vacancy-kpi-card--{{ kpi.tone }}">
+                        <p class="text-[10px] font-semibold uppercase tracking-wider opacity-80">{{ kpi.label }}</p>
+                        <p class="mt-2 text-2xl font-bold tabular">{{ kpi.value }}</p>
+                        <p class="mt-1 text-xs opacity-80">{{ kpi.hint }}</p>
+                    </article>
+                {% endfor %}
+            </div>
+
+            <div class="grid gap-4 lg:grid-cols-2">
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Vacance conjonct. par duree',
+                    subtitle: 'Tranches DELVAC / NBVAC',
+                    chart_key: 'current:duration_buckets',
+                    height: 'h-64'
+                } %}
+
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Evolution conjoncturelle',
+                    subtitle: '12 derniers mois',
+                    chart_key: 'current:trend_conjonct',
+                    height: 'h-64'
+                } %}
+
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Motifs conjoncturels',
+                    chart_key: 'current:motifs',
+                    height: 'h-56'
+                } %}
+
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Par secteur (ESO)',
+                    chart_key: 'current:sector',
+                    height: 'h-56'
+                } %}
+            </div>
+
+            {% include 'indicator/vacancy/_table.html.twig' with { rows: tabs.current.table, title: 'Lots vacants conjoncturels' } %}
+        </div>
+
+        {# ── ONGLET STRUCTURELLE ── #}
+        <div data-vacancy-tabs-target="panel" data-vacancy-tab-panel="structural" hidden class="space-y-4">
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {% for kpi in tabs.structural.kpis %}
+                    <article class="vacancy-kpi-card vacancy-kpi-card--{{ kpi.tone }}">
+                        <p class="text-[10px] font-semibold uppercase tracking-wider opacity-80">{{ kpi.label }}</p>
+                        <p class="mt-2 text-2xl font-bold tabular">{{ kpi.value }}</p>
+                        <p class="mt-1 text-xs opacity-80">{{ kpi.hint }}</p>
+                    </article>
+                {% endfor %}
+            </div>
+
+            <div class="grid gap-4 lg:grid-cols-2">
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Repartition hors demolition',
+                    chart_key: 'structural:motifs_pie',
+                    height: 'h-64'
+                } %}
+
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Evolution structurelle',
+                    subtitle: '12 derniers mois',
+                    chart_key: 'structural:trend_struct',
+                    height: 'h-64'
+                } %}
+
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Lots pour demolition',
+                    subtitle: 'Evolution mensuelle',
+                    chart_key: 'structural:demolition_trend',
+                    height: 'h-56',
+                    class: 'lg:col-span-2'
+                } %}
+            </div>
+
+            {% include 'indicator/vacancy/_table.html.twig' with { rows: tabs.structural.table, title: 'Lots vacants structurels' } %}
+        </div>
+
+        {# ── ONGLET SYNTHESE ── #}
+        <div data-vacancy-tabs-target="panel" data-vacancy-tab-panel="synthesis" hidden class="space-y-4">
+            <section class="panel overflow-hidden">
+                <div class="kpi-strip">
+                    {% for kpi in tabs.synthesis.kpis %}
+                        <article class="kpi-strip-item {{ not loop.last ? 'border-b border-ink-100 lg:border-b-0' : '' }}">
+                            <p class="kpi-strip-label">{{ kpi.label }}</p>
+                            <p class="kpi-strip-value">{{ kpi.value }}</p>
+                            <p class="mt-1 text-[11px] text-ink-500">{{ kpi.hint }}</p>
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="panel overflow-hidden">
+                <header class="border-b border-ink-100 px-4 py-3">
+                    <h4 class="text-sm font-semibold text-ink-900">Synthese vacance par agence (ESO)</h4>
+                </header>
+                <div class="overflow-x-auto">
+                    <table class="data-table vacancy-agency-table text-xs">
+                        <thead>
+                            <tr>
+                                <th rowspan="2">Agence</th>
+                                <th colspan="3" class="vacancy-th-total">Vacance totale</th>
+                                <th colspan="3" class="vacancy-th-conjonct">Vac. conjoncturelle</th>
+                                <th colspan="2" class="vacancy-th-struct">Vac. structurelle</th>
+                            </tr>
+                            <tr>
+                                <th class="vacancy-th-total">Nb</th>
+                                <th class="vacancy-th-total">Taux</th>
+                                <th class="vacancy-th-total">Var.</th>
+                                <th class="vacancy-th-conjonct">Nb</th>
+                                <th class="vacancy-th-conjonct">Taux</th>
+                                <th class="vacancy-th-conjonct">Var.</th>
+                                <th class="vacancy-th-struct">Nb</th>
+                                <th class="vacancy-th-struct">Taux</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in tabs.synthesis.agency_table %}
+                                <tr>
+                                    <td class="font-semibold text-ink-900">{{ row.agence }}</td>
+                                    <td class="tabular">{{ row.total_count }}</td>
+                                    <td class="tabular">{{ row.total_rate|number_format(2, ',', ' ') }} %</td>
+                                    <td class="tabular {{ row.total_var < 0 ? 'text-ok-500' : (row.total_var > 0 ? 'text-warn-500' : '') }}">{{ row.total_var > 0 ? '+' : '' }}{{ row.total_var }}</td>
+                                    <td class="tabular">{{ row.conjonct_count }}</td>
+                                    <td class="tabular">{{ row.conjonct_rate|number_format(2, ',', ' ') }} %</td>
+                                    <td class="tabular">{{ row.conjonct_var > 0 ? '+' : '' }}{{ row.conjonct_var }}</td>
+                                    <td class="tabular">{{ row.struct_count }}</td>
+                                    <td class="tabular">{{ row.struct_rate|number_format(2, ',', ' ') }} %</td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="9" class="py-6 text-center text-ink-500">Aucune agence dans l'echantillon.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="grid gap-4 lg:grid-cols-2">
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Logements vacants — historique mensuel',
+                    subtitle: 'Conjoncturelle · structurelle · demolition',
+                    chart_key: 'synthesis:monthly_split',
+                    height: 'h-72',
+                    class: 'lg:col-span-2'
+                } %}
+
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Vacance financiere — montants',
+                    chart_key: 'synthesis:financial_global',
+                    height: 'h-56'
+                } %}
+
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Perte conjonct. par agence',
+                    chart_key: 'synthesis:financial_agency',
+                    height: 'h-56'
+                } %}
+
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Evolution perte conjoncturelle',
+                    chart_key: 'synthesis:trend_financial',
+                    height: 'h-56',
+                    class: 'lg:col-span-2'
+                } %}
+            </div>
+
+            {% if tabs.synthesis.comments is defined %}
+                <section class="panel border-l-4 border-brand-500 px-4 py-3">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-ink-500">Commentaires</h4>
+                    <ul class="mt-2 space-y-1 text-sm text-ink-700">
+                        {% for comment in tabs.synthesis.comments %}
+                            <li>{{ comment }}</li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+
+            {% include 'indicator/vacancy/_table.html.twig' with { rows: tabs.synthesis.table, title: 'Tous les lots vacants (mois courant)' } %}
+        </div>
+
+        {# Modal zoom graphique #}
+        <div data-chart-zoom-target="modal"
+             class="chart-zoom-modal hidden"
+             aria-hidden="true"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="chart-zoom-title"
+             data-action="click->chart-zoom#closeOnBackdrop">
+            <div class="chart-zoom-dialog panel" data-action="click->chart-zoom#stopPropagation">
+                <header class="flex items-center justify-between gap-3 border-b border-ink-100 px-4 py-3">
+                    <h3 id="chart-zoom-title" class="text-sm font-semibold text-ink-900" data-chart-zoom-target="title">Graphique</h3>
+                    <button type="button" class="chart-zoom-close" data-action="chart-zoom#close" aria-label="Fermer">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg>
+                    </button>
+                </header>
+                <div class="chart-zoom-canvas-wrap">
+                    <canvas data-chart-zoom-target="canvas"></canvas>
+                </div>
+                <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-ink-100 px-4 py-3">
+                    <input type="hidden" data-chart-zoom-target="filename" value="graphique">
+                    <button type="button" class="btn-secondary px-3 py-1.5 text-xs" data-action="chart-zoom#close">Fermer</button>
+                    <button type="button" class="btn-primary px-3 py-1.5 text-xs" data-action="chart-zoom#download">Enregistrer en PNG</button>
+                </footer>
+            </div>
+        </div>
+    </div>
+{% endblock %}
