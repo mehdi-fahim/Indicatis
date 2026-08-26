@@ -112,6 +112,94 @@ final class VacancyCsvExporter
     }
 
     /**
+     * Export CSV dedie a la liste des lots vacants (filtre categorie optionnel).
+     *
+     * @param array<string, mixed> $data
+     */
+    public function exportVacantLots(array $data, string $scopeDescription, string $userName, string $category = 'all'): string
+    {
+        $meta = $data['meta'];
+        $lots = $this->filterVacantLots($data['vacant_lots'], $category);
+        $categoryLabel = $this->categoryLabel($category);
+
+        $lines = [];
+        $this->section($lines, 'META_EXPORT', [
+            ['Champ', 'Valeur'],
+            ['Indicateur', 'Liste des lots vacants'],
+            ['Categorie', $categoryLabel],
+            ['Periode', $meta['period_label']],
+            ['Date MAJ donnees', $meta['updated_at']],
+            ['Date export', $meta['generated_at']],
+            ['Utilisateur', $userName],
+            ['Perimetre', $scopeDescription],
+            ['Nombre de lots', (string) \count($lots)],
+        ]);
+
+        $lotRows = [[
+            'Lot (ESI)', 'Agence (ESO)', 'Typologie', 'Nature', 'Categorie vacance',
+            'Jours vacants', 'Motif', 'Perte vacance (EUR)', 'Perte indemnite (EUR)', 'Perte totale (EUR)', 'Periode',
+        ]];
+
+        foreach ($lots as $row) {
+            $perteVac = (float) ($row['perte_vac'] ?? $row['perte_eur'] ?? $row['loyer'] ?? 0);
+            $perteInd = (float) ($row['perte_ind'] ?? 0);
+            $perteTot = (float) ($row['perte_eur'] ?? $row['loyer'] ?? $perteVac + $perteInd);
+
+            $lotRows[] = [
+                $row['lot'],
+                $row['agence'] ?? $row['residence'] ?? '',
+                $row['typologie'] ?? $row['batiment'] ?? '',
+                $row['nature'] ?? $row['type'] ?? '',
+                $row['categorie'] ?? '',
+                (string) ($row['jours'] ?? 0),
+                $row['motif'],
+                $this->num($perteVac),
+                $this->num($perteInd),
+                $this->num($perteTot),
+                $row['periode'] ?? $row['debut_vacance'] ?? '',
+            ];
+        }
+
+        $this->section($lines, 'LOTS_VACANTS', $lotRows);
+
+        return "\xEF\xBB\xBF".implode("\r\n", $lines);
+    }
+
+    /**
+     * @param list<array<string, mixed>> $lots
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function filterVacantLots(array $lots, string $category): array
+    {
+        if ('all' === $category) {
+            return $lots;
+        }
+
+        if ('structurelle' === $category) {
+            return array_values(array_filter(
+                $lots,
+                static fn (array $lot): bool => \in_array($lot['categorie'] ?? '', ['structurelle', 'demolition'], true),
+            ));
+        }
+
+        return array_values(array_filter(
+            $lots,
+            static fn (array $lot): bool => ($lot['categorie'] ?? '') === $category,
+        ));
+    }
+
+    private function categoryLabel(string $category): string
+    {
+        return match ($category) {
+            'conjoncturelle' => 'Vacance conjoncturelle',
+            'structurelle' => 'Vacance structurelle (hors et avec demolition)',
+            'demolition' => 'Demolition',
+            default => 'Tous les lots vacants',
+        };
+    }
+
+    /**
      * @param array<string, mixed> $data
      * @param list<string>         $lines
      */

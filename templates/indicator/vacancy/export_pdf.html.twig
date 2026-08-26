@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <style>
-        body { font-family: DejaVu Sans, sans-serif; font-size: 9pt; color: #1f2633; }
-        h1 { font-size: 16pt; color: #24469f; margin: 0 0 4px 0; }
-        h2 { font-size: 11pt; color: #24469f; margin: 16px 0 6px 0; border-bottom: 1px solid #d8dee9; padding-bottom: 3px; page-break-after: avoid; }
-        h3 { font-size: 10pt; color: #505d72; margin: 10px 0 4px 0; page-break-after: avoid; }
-        .meta { font-size: 8pt; color: #667488; margin-bottom: 12px; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 9pt; color: #1f2633; margin: 0; padding: 0; }
+        h1 { font-size: 16pt; color: #24469f; margin: 0 0 6px 0; }
+        h2 { font-size: 12pt; color: #24469f; margin: 0 0 4px 0; }
+        h3 { font-size: 10pt; color: #505d72; margin: 14px 0 6px 0; }
+        .meta { font-size: 8pt; color: #667488; margin-bottom: 14px; }
         .meta td { padding: 2px 12px 2px 0; vertical-align: top; }
         .kpi-row td { padding: 6px 8px; border: 1px solid #d8dee9; }
         .kpi-label { background: #eef1f6; font-weight: bold; width: 28%; }
@@ -18,61 +18,63 @@
         table.data tr:nth-child(even) td { background: #f7f8fb; }
         .num { text-align: right; }
         .footer { margin-top: 14px; font-size: 7pt; color: #8895ab; text-align: center; border-top: 1px solid #d8dee9; padding-top: 6px; }
-        .badge-warn { color: #c07806; font-weight: bold; }
-        .chart-block { margin: 8px 0 12px 0; page-break-inside: avoid; }
-        .chart-block img { width: 100%; max-height: 220px; }
-        .chart-caption { font-size: 7.5pt; color: #8895ab; margin-top: 2px; }
-        .tab-section { page-break-before: auto; }
+        .summary-page { page-break-after: always; }
+        .chart-page {
+            page-break-inside: avoid;
+            padding-top: 8px;
+        }
+        .chart-page + .chart-page { page-break-before: always; }
+        .chart-page-header { border-bottom: 1px solid #d8dee9; padding-bottom: 8px; margin-bottom: 12px; }
+        .chart-tab { font-size: 8pt; color: #8895ab; text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 4px 0; }
+        .chart-title { font-size: 14pt; color: #24469f; font-weight: bold; margin: 0; }
+        .chart-desc { font-size: 8.5pt; color: #667488; margin: 4px 0 0 0; }
+        .chart-image { text-align: center; }
+        .chart-image img { width: 100%; max-width: 100%; height: auto; max-height: 145mm; }
+        .annex-page { page-break-before: always; }
+        .annex-page h2 { border-bottom: 1px solid #d8dee9; padding-bottom: 4px; margin-bottom: 8px; }
     </style>
 </head>
 <body>
-    <h1>{{ data.meta.title }}</h1>
-    <table class="meta" width="100%">
-        <tr>
-            <td><strong>Période :</strong> {{ data.meta.period_label }}</td>
-            <td><strong>MAJ données :</strong> {{ data.meta.updated_at }}</td>
-            <td><strong>Export :</strong> {{ data.meta.generated_at }}</td>
-        </tr>
-        <tr>
-            <td><strong>Utilisateur :</strong> {{ user }}</td>
-            <td colspan="2"><strong>Périmètre :</strong> {{ scope }}</td>
-        </tr>
-        {% if data.meta.source is defined %}
-            <tr><td colspan="3"><strong>Source :</strong> {{ data.meta.source }}</td></tr>
-        {% endif %}
-    </table>
+    {# ── Page 1 : synthese ── #}
+    <div class="summary-page">
+        <h1>{{ data.meta.title }}</h1>
+        <table class="meta" width="100%">
+            <tr>
+                <td><strong>Période :</strong> {{ data.meta.period_label }}</td>
+                <td><strong>MAJ données :</strong> {{ data.meta.updated_at }}</td>
+                <td><strong>Export :</strong> {{ data.meta.generated_at }}</td>
+            </tr>
+            <tr>
+                <td><strong>Utilisateur :</strong> {{ user }}</td>
+                <td colspan="2"><strong>Périmètre :</strong> {{ scope }}</td>
+            </tr>
+        </table>
 
-    <h2>Synthèse générale</h2>
-    <table width="100%" cellpadding="0" cellspacing="0">
-        <tr class="kpi-row">
-            <td class="kpi-label">Lots total</td>
-            <td class="kpi-value">{{ data.meta.total_lots|number_format(0, ',', ' ') }}</td>
-            <td class="kpi-label">Lots vacants</td>
-            <td class="kpi-value">{{ data.meta.vacant_lots_count }}</td>
-        </tr>
-        <tr class="kpi-row">
-            <td class="kpi-label">Taux de vacance</td>
-            <td class="kpi-value">{{ data.meta.vacancy_rate|number_format(1, ',', ' ') }} %</td>
-            <td class="kpi-label">Objectif COMEX</td>
-            <td class="kpi-value">{{ data.meta.target_rate|number_format(1, ',', ' ') }} %</td>
-        </tr>
-        <tr class="kpi-row">
-            <td class="kpi-label">Durée moyenne</td>
-            <td class="kpi-value">{{ data.meta.avg_days_vacant ?? '—' }} j</td>
-            <td class="kpi-label">Perte totale</td>
-            <td class="kpi-value">{{ data.meta.total_loss|default(0)|number_format(0, ',', ' ') }} €</td>
-        </tr>
-    </table>
+        <h2>Synthèse générale</h2>
+        <table width="100%" cellpadding="0" cellspacing="0">
+            <tr class="kpi-row">
+                <td class="kpi-label">Lots total</td>
+                <td class="kpi-value">{{ data.meta.total_lots|number_format(0, ',', ' ') }}</td>
+                <td class="kpi-label">Lots vacants</td>
+                <td class="kpi-value">{{ data.meta.vacant_lots_count }}</td>
+            </tr>
+            <tr class="kpi-row">
+                <td class="kpi-label">Taux de vacance</td>
+                <td class="kpi-value">{{ data.meta.vacancy_rate|number_format(1, ',', ' ') }} %</td>
+                <td class="kpi-label">Objectif COMEX</td>
+                <td class="kpi-value">{{ data.meta.target_rate|number_format(1, ',', ' ') }} %</td>
+            </tr>
+            <tr class="kpi-row">
+                <td class="kpi-label">Durée moyenne</td>
+                <td class="kpi-value">{{ data.meta.avg_days_vacant ?? '—' }} j</td>
+                <td class="kpi-label">Perte totale</td>
+                <td class="kpi-value">{{ data.meta.total_loss|default(0)|number_format(0, ',', ' ') }} €</td>
+            </tr>
+        </table>
 
-    {% for tabId, tab in data.tabs|default([]) %}
-        <div class="tab-section">
-            <h2>{{ tab.title|default(tabId) }}</h2>
-            {% if tab.description is defined %}
-                <p style="font-size:8pt;color:#667488;margin:0 0 8px 0;">{{ tab.description }}</p>
-            {% endif %}
-
+        {% for tabId, tab in data.tabs|default([]) %}
             {% if tab.kpis is defined and tab.kpis|length > 0 %}
-                <h3>Indicateurs</h3>
+                <h3>{{ tab.title|default(tabId) }}</h3>
                 <table class="data">
                     <thead><tr><th>Indicateur</th><th class="num">Valeur</th><th>Détail</th></tr></thead>
                     <tbody>
@@ -86,182 +88,136 @@
                     </tbody>
                 </table>
             {% endif %}
+        {% endfor %}
+    </div>
 
-            {% if tabId == 'synthesis' and tab.agency_table is defined %}
-                <h3>Synthèse par agence (ESO)</h3>
-                <table class="data">
-                    <thead>
-                        <tr>
-                            <th>Agence</th>
-                            <th class="num">Vac. tot.</th>
-                            <th class="num">Taux</th>
-                            <th class="num">Var.</th>
-                            <th class="num">Conj.</th>
-                            <th class="num">Taux</th>
-                            <th class="num">Struct.</th>
-                            <th class="num">Taux</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in tab.agency_table %}
-                            <tr>
-                                <td>{{ row.agence }}</td>
-                                <td class="num">{{ row.total_count }}</td>
-                                <td class="num">{{ row.total_rate|number_format(2, ',', ' ') }} %</td>
-                                <td class="num">{{ row.total_var > 0 ? '+' : '' }}{{ row.total_var }}</td>
-                                <td class="num">{{ row.conjonct_count }}</td>
-                                <td class="num">{{ row.conjonct_rate|number_format(2, ',', ' ') }} %</td>
-                                <td class="num">{{ row.struct_count }}</td>
-                                <td class="num">{{ row.struct_rate|number_format(2, ',', ' ') }} %</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            {% endif %}
+    {# ── 1 graphique par page ── #}
+    {% for chart in charts %}
+        <div class="chart-page">
+            <div class="chart-page-header">
+                <p class="chart-tab">{{ chart.tab }}</p>
+                <p class="chart-title">{{ chart.title }}</p>
+                {% if chart.description %}
+                    <p class="chart-desc">{{ chart.description }}</p>
+                {% endif %}
+            </div>
+            <div class="chart-image">
+                <img src="{{ chart.image }}" alt="{{ chart.title }}">
+            </div>
         </div>
     {% endfor %}
 
-    {% if charts|length > 0 %}
-        <h2>Graphiques</h2>
-        {% set currentTab = '' %}
-        {% for chart in charts %}
-            {% if chart.tab != currentTab %}
-                {% set currentTab = chart.tab %}
-                <h3>{{ chart.tab }}</h3>
-            {% endif %}
-            <div class="chart-block">
-                <img src="{{ chart.image }}" alt="{{ chart.title }}">
-                <div class="chart-caption">{{ chart.title }}</div>
-            </div>
-        {% endfor %}
+    {# ── Annexes : tableaux ── #}
+    {% if data.tabs.synthesis.agency_table is defined %}
+        <div class="annex-page">
+            <h2>Synthèse par agence (ESO)</h2>
+            <table class="data">
+                <thead>
+                    <tr>
+                        <th>Agence</th>
+                        <th class="num">Vac. tot.</th>
+                        <th class="num">Taux</th>
+                        <th class="num">Var.</th>
+                        <th class="num">Conj.</th>
+                        <th class="num">Taux</th>
+                        <th class="num">Struct.</th>
+                        <th class="num">Taux</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in data.tabs.synthesis.agency_table %}
+                        <tr>
+                            <td>{{ row.agence }}</td>
+                            <td class="num">{{ row.total_count }}</td>
+                            <td class="num">{{ row.total_rate|number_format(2, ',', ' ') }} %</td>
+                            <td class="num">{{ row.total_var > 0 ? '+' : '' }}{{ row.total_var }}</td>
+                            <td class="num">{{ row.conjonct_count }}</td>
+                            <td class="num">{{ row.conjonct_rate|number_format(2, ',', ' ') }} %</td>
+                            <td class="num">{{ row.struct_count }}</td>
+                            <td class="num">{{ row.struct_rate|number_format(2, ',', ' ') }} %</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% endif %}
 
     {% if data.patrimoine_monthly is defined and data.patrimoine_monthly|length > 0 %}
-        <h2>Patrimoine mensuel</h2>
-        <table class="data">
-            <thead>
-                <tr>
-                    <th>Période</th>
-                    <th class="num">Patrimoine total</th>
-                    <th class="num">Occupés</th>
-                    <th class="num">Vacants</th>
-                    <th class="num">Taux (%)</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for row in data.patrimoine_monthly %}
+        <div class="annex-page">
+            <h2>Patrimoine mensuel</h2>
+            <table class="data">
+                <thead>
                     <tr>
-                        <td>{{ row.periode|default(row.period|default('')) }}</td>
-                        <td class="num">{{ row.total_logements|default(row.total|default(0))|number_format(0, ',', ' ') }}</td>
-                        <td class="num">{{ row.logements_occupes|default(row.occupes|default(0))|number_format(0, ',', ' ') }}</td>
-                        <td class="num">{{ row.lots_vacants|default(row.vacants|default(0)) }}</td>
-                        <td class="num">{{ row.taux_vacance|default(row.rate|default(0))|number_format(2, ',', ' ') }}</td>
+                        <th>Période</th>
+                        <th class="num">Patrimoine total</th>
+                        <th class="num">Occupés</th>
+                        <th class="num">Vacants</th>
+                        <th class="num">Taux (%)</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for row in data.patrimoine_monthly %}
+                        <tr>
+                            <td>{{ row.periode|default(row.period|default('')) }}</td>
+                            <td class="num">{{ row.total_logements|default(row.total|default(0))|number_format(0, ',', ' ') }}</td>
+                            <td class="num">{{ row.logements_occupes|default(row.occupes|default(0))|number_format(0, ',', ' ') }}</td>
+                            <td class="num">{{ row.lots_vacants|default(row.vacants|default(0)) }}</td>
+                            <td class="num">{{ row.taux_vacance|default(row.rate|default(0))|number_format(2, ',', ' ') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% endif %}
 
     {% if data.monthly_categories is defined %}
-        <h2>Répartition mensuelle (conjonct. / struct. / démol.)</h2>
+        <div class="annex-page">
+            <h2>Répartition mensuelle (conjonct. / struct. / démol.)</h2>
+            <table class="data">
+                <thead><tr><th>Mois</th><th class="num">Conjonct.</th><th class="num">Struct.</th><th class="num">Démol.</th></tr></thead>
+                <tbody>
+                    {% for i, label in data.monthly_categories.labels %}
+                        <tr>
+                            <td>{{ label }}</td>
+                            <td class="num">{{ data.monthly_categories.conjoncturelle[i]|default(0) }}</td>
+                            <td class="num">{{ data.monthly_categories.structurelle[i]|default(0) }}</td>
+                            <td class="num">{{ data.monthly_categories.demolition[i]|default(0) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <div class="annex-page">
+        <h2>Évolution mensuelle vacance</h2>
         <table class="data">
-            <thead><tr><th>Mois</th><th class="num">Conjonct.</th><th class="num">Struct.</th><th class="num">Démol.</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>Mois</th>
+                    <th class="num">Taux vacance (%)</th>
+                    <th class="num">Lots vacants</th>
+                    <th class="num">Lots total</th>
+                    <th class="num">Objectif (%)</th>
+                </tr>
+            </thead>
             <tbody>
-                {% for i, label in data.monthly_categories.labels %}
+                {% for row in data.monthly %}
                     <tr>
-                        <td>{{ label }}</td>
-                        <td class="num">{{ data.monthly_categories.conjoncturelle[i]|default(0) }}</td>
-                        <td class="num">{{ data.monthly_categories.structurelle[i]|default(0) }}</td>
-                        <td class="num">{{ data.monthly_categories.demolition[i]|default(0) }}</td>
+                        <td>{{ row.mois }}</td>
+                        <td class="num">{{ row.taux_vacance|number_format(1, ',', ' ') }}</td>
+                        <td class="num">{{ row.lots_vacants }}</td>
+                        <td class="num">{{ row.lots_total|number_format(0, ',', ' ') }}</td>
+                        <td class="num">{{ row.objectif|number_format(1, ',', ' ') }}</td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
-    {% endif %}
-
-    <h2>Évolution mensuelle vacance</h2>
-    <table class="data">
-        <thead>
-            <tr>
-                <th>Mois</th>
-                <th class="num">Taux vacance (%)</th>
-                <th class="num">Lots vacants</th>
-                <th class="num">Lots total</th>
-                <th class="num">Objectif (%)</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for row in data.monthly %}
-                <tr>
-                    <td>{{ row.mois }}</td>
-                    <td class="num">{{ row.taux_vacance|number_format(1, ',', ' ') }}</td>
-                    <td class="num">{{ row.lots_vacants }}</td>
-                    <td class="num">{{ row.lots_total|number_format(0, ',', ' ') }}</td>
-                    <td class="num">{{ row.objectif|number_format(1, ',', ' ') }}</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-
-    <h2>Répartition par motif et par type</h2>
-    <table width="100%" cellpadding="0" cellspacing="0">
-        <tr>
-            <td width="48%" valign="top" style="padding-right: 8px;">
-                <table class="data">
-                    <thead><tr><th>Motif</th><th class="num">Lots</th><th class="num">Part (%)</th></tr></thead>
-                    <tbody>
-                        {% for row in data.motifs %}
-                            <tr><td>{{ row.motif }}</td><td class="num">{{ row.lots }}</td><td class="num">{{ row.part_pct|number_format(0, ',', ' ') }}</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </td>
-            <td width="4%"></td>
-            <td width="48%" valign="top">
-                <table class="data">
-                    <thead><tr><th>Type</th><th class="num">Lots</th><th class="num">Part (%)</th></tr></thead>
-                    <tbody>
-                        {% for row in data.by_type %}
-                            <tr><td>{{ row.type }}</td><td class="num">{{ row.lots_vacants }}</td><td class="num">{{ row.part_pct|number_format(1, ',', ' ') }}</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </td>
-        </tr>
-    </table>
-
-    <h2>Détail des lots vacants ({{ data.vacant_lots|length }} lots)</h2>
-    <table class="data">
-        <thead>
-            <tr>
-                <th>Lot</th>
-                <th>Agence</th>
-                <th>Typo.</th>
-                <th>Nature</th>
-                <th>Catégorie</th>
-                <th class="num">Jours</th>
-                <th>Motif</th>
-                <th class="num">Perte €</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for row in data.vacant_lots %}
-                <tr>
-                    <td>{{ row.lot }}</td>
-                    <td>{{ row.agence|default(row.residence) }}</td>
-                    <td>{{ row.typologie|default(row.batiment|default('')) }}</td>
-                    <td>{{ row.nature|default(row.type|default('')) }}</td>
-                    <td>{{ row.categorie|default('') }}</td>
-                    <td class="num">{{ row.jours }}</td>
-                    <td>{{ row.motif }}</td>
-                    <td class="num">{{ (row.perte_eur|default(row.loyer|default(0)))|number_format(2, ',', ' ') }}</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+    </div>
 
     <div class="footer">
         Indicatis — Export généré le {{ data.meta.generated_at }} — {{ data.meta.source|default('Consultation Oracle') }}
+        — Liste detaillee des lots : export CSV dedie
     </div>
 </body>
 </html>

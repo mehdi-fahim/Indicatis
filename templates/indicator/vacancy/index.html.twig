@@ -165,7 +165,7 @@
                 } %}
             </div>
 
-            {% include 'indicator/vacancy/_table.html.twig' with { rows: tabs.current.table, title: 'Lots vacants conjoncturels' } %}
+            {% include 'indicator/vacancy/_lots_export.html.twig' with { lots_export: tabs.current.lots_export } %}
         </div>
 
         {# ── ONGLET STRUCTURELLE ── #}
@@ -203,7 +203,7 @@
                 } %}
             </div>
 
-            {% include 'indicator/vacancy/_table.html.twig' with { rows: tabs.structural.table, title: 'Lots vacants structurels' } %}
+            {% include 'indicator/vacancy/_lots_export.html.twig' with { lots_export: tabs.structural.lots_export } %}
         </div>
 
         {# ── ONGLET SYNTHESE ── #}
@@ -305,7 +305,7 @@
                 </section>
             {% endif %}
 
-            {% include 'indicator/vacancy/_table.html.twig' with { rows: tabs.synthesis.table, title: 'Tous les lots vacants (mois courant)' } %}
+            {% include 'indicator/vacancy/_lots_export.html.twig' with { lots_export: tabs.synthesis.lots_export } %}
         </div>
 
         {# Modal zoom graphique #}

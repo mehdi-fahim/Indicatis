@@ -11,6 +11,7 @@ use App\Security\Scope\ScopeResolver;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Routing\Attribute\Route;
@@ -54,6 +55,37 @@ final class VacancyIndicatorController extends AbstractController
         $filename = \sprintf('vacance_patrimoine_%s.csv', (new \DateTimeImmutable())->format('Ymd_His'));
 
         return new Response($content, Response::HTTP_OK, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => (new ResponseHeaderBag())->makeDisposition(
+                ResponseHeaderBag::DISPOSITION_ATTACHMENT,
+                $filename,
+            ),
+        ]);
+    }
+
+    #[Route('/vacance/export/lots.csv', name: 'app_indicator_vacancy_export_lots_csv', methods: ['GET'])]
+    public function exportVacantLotsCsv(
+        Request $request,
+        VacancyIndicatorProviderInterface $provider,
+        VacancyCsvExporter $exporter,
+        ScopeResolver $scopeResolver,
+    ): Response {
+        $scope = $scopeResolver->resolve();
+        $user = $scopeResolver->currentUser();
+        $data = $provider->buildExport();
+        $category = (string) $request->query->get('category', 'all');
+
+        if (!\in_array($category, ['all', 'conjoncturelle', 'structurelle', 'demolition'], true)) {
+            $category = 'all';
+        }
+
+        $filtered = $exporter->exportVacantLots($data, $scope->describe(), $user->getDisplayName(), $category);
+        $suffix = 'all' === $category ? 'tous' : $category;
+        $filename = \sprintf('lots_vacants_%s_%s.csv', $suffix, (new \DateTimeImmutable())->format('Ymd_His'));
+
+        $this->logExport('csv_lots_'.$category, \count($data['vacant_lots']), $scope->describe(), $user->getUserIdentifier());
+
+        return new Response($filtered, Response::HTTP_OK, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => (new ResponseHeaderBag())->makeDisposition(
                 ResponseHeaderBag::DISPOSITION_ATTACHMENT,

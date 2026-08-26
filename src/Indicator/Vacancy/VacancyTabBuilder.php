@@ -101,7 +101,7 @@ final class VacancyTabBuilder
                     'motifs' => $this->countBy($conjonctLots, 'motif'),
                     'sector' => $this->countBy($conjonctLots, 'eso'),
                 ],
-                'table' => $this->mapTable($conjonctLots),
+                'lots_export' => $this->lotsExportMeta($conjonctLots, 'conjoncturelle', 'Lots vacants conjoncturels'),
             ],
             'structural' => [
                 'title' => 'Vacance structurelle',
@@ -117,7 +117,7 @@ final class VacancyTabBuilder
                     'trend_struct' => $this->monthlyCategoryTrend($lots, 'structurelle'),
                     'demolition_trend' => $this->monthlyCategoryTrend($lots, 'demolition'),
                 ],
-                'table' => $this->mapTable($structLots),
+                'lots_export' => $this->lotsExportMeta($structLots, 'structurelle', 'Lots vacants structurels'),
             ],
             'synthesis' => [
                 'title' => 'Synthese',
@@ -139,7 +139,7 @@ final class VacancyTabBuilder
                     'trend_financial' => $this->monthlyFinancialTrend($lots, 'conjoncturelle'),
                 ],
                 'comments' => $this->buildComments($vacantCount, \count($previousVacant), $conjonctCount, $prevConjonct, $structCount, $prevStruct, $demolCount),
-                'table' => $this->mapTable($vacantLots),
+                'lots_export' => $this->lotsExportMeta($vacantLots, 'all', 'Tous les lots vacants (mois courant)'),
             ],
         ];
     }
@@ -436,20 +436,15 @@ final class VacancyTabBuilder
     /**
      * @param list<array<string, mixed>> $lots
      *
-     * @return list<array<string, mixed>>
+     * @return array{title: string, count: int, category: string}
      */
-    private function mapTable(array $lots): array
+    private function lotsExportMeta(array $lots, string $category, string $title): array
     {
-        return array_map(static fn (array $row): array => [
-            'lot' => $row['esi'],
-            'residence' => $row['eso'],
-            'typo' => $row['typo'],
-            'nature' => $row['nature'],
-            'jours' => $row['jours'] ?? 0,
-            'motif' => $row['motif'],
-            'category' => $row['category'] ?? 'conjoncturelle',
-            'perte' => $row['perte_totale'],
-        ], \array_slice($lots, 0, 15));
+        return [
+            'title' => $title,
+            'count' => \count($lots),
+            'category' => $category,
+        ];
     }
 
     /**

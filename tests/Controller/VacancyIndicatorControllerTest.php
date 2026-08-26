@@ -56,6 +56,29 @@ final class VacancyIndicatorControllerTest extends WebTestCase
         self::assertStringStartsWith('%PDF', $content);
     }
 
+    public function testVacantLotsCsvExportIsDownloadableAndFiltered(): void
+    {
+        $client = $this->loginAsAdmin();
+        $client->request('GET', '/indicateurs/vacance/export/lots.csv?category=conjoncturelle');
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('content-type', 'text/csv; charset=UTF-8');
+        $content = $client->getResponse()->getContent();
+        self::assertStringContainsString('# LOTS_VACANTS', $content);
+        self::assertStringContainsString('Vacance conjoncturelle', $content);
+        self::assertStringContainsString('Perte vacance (EUR)', $content);
+    }
+
+    public function testVacancyPageShowsLotsExportInsteadOfTable(): void
+    {
+        $client = $this->loginAsAdmin();
+        $crawler = $client->request('GET', '/indicateurs/vacance');
+
+        self::assertResponseIsSuccessful();
+        self::assertGreaterThan(0, $crawler->filter('a[href*="export/lots.csv"]')->count());
+        self::assertSelectorTextContains('body', 'Exporter la liste (CSV)');
+    }
+
     private function loginAsAdmin(): \Symfony\Bundle\FrameworkBundle\KernelBrowser
     {
         $client = static::createClient();

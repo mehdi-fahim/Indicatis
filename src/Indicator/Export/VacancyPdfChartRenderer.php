@@ -5,19 +5,21 @@ declare(strict_types=1);
 namespace App\Indicator\Export;
 
 /**
- * Genere des graphiques SVG legers pour l'export PDF (sans dependance externe).
+ * Genere des graphiques SVG pour l'export PDF (1 graphique = 1 page HTML).
  */
 final class VacancyPdfChartRenderer
 {
-    private const WIDTH = 680;
-    private const HEIGHT = 220;
-    private const MARGIN = 48;
-    private const COLORS = ['#2b56c4', '#10906a', '#c07806', '#c8342f', '#c9a227', '#6b4fc7', '#e07b00', '#17a2b8'];
+    private const WIDTH = 920;
+    private const HEIGHT = 460;
+    private const MARGIN = 56;
+    private const LEGEND_TOP = 18;
+    private const PLOT_TOP = 48;
+    private const COLORS = ['#2b56c4', '#e07b00', '#0d7377', '#c07806', '#c8342f', '#c9a227', '#6b4fc7', '#17a2b8'];
 
     /**
      * @param array<string, mixed> $export
      *
-     * @return list<array{tab: string, title: string, image: string}>
+     * @return list<array{tab: string, title: string, description: string, image: string}>
      */
     public function renderAll(array $export): array
     {
@@ -30,6 +32,7 @@ final class VacancyPdfChartRenderer
             }
 
             $tabTitle = (string) ($tab['title'] ?? $tabId);
+            $tabDescription = (string) ($tab['description'] ?? '');
 
             foreach ($tab['charts'] ?? [] as $name => $data) {
                 if (!\is_array($data)) {
@@ -44,7 +47,8 @@ final class VacancyPdfChartRenderer
 
                 $images[] = [
                     'tab' => $tabTitle,
-                    'title' => $this->chartTitle($tabId, (string) $name),
+                    'title' => $this->chartTitle((string) $name),
+                    'description' => $tabDescription,
                     'image' => 'data:image/svg+xml;base64,'.base64_encode($svg),
                 ];
             }
@@ -59,18 +63,19 @@ final class VacancyPdfChartRenderer
     private function renderChart(string $name, array $data): ?string
     {
         return match (true) {
-            \in_array($name, ['split_monthly', 'monthly_split', 'patrimoine_compare'], true) => $this->groupedBars($data, $this->chartTitle('', $name)),
-            \in_array($name, ['trend', 'patrimoine_evolution', 'trend_conjonct', 'trend_struct', 'demolition_trend', 'trend_financial'], true) => $this->lineChart($data, $name),
-            \in_array($name, ['motifs', 'motifs_pie'], true) => $this->horizontalBars($data, $this->chartTitle('', $name)),
-            \in_array($name, ['financial_global', 'financial_agency'], true) => $this->horizontalBars($data, $this->chartTitle('', $name), true),
-            default => $this->verticalBars($data, $this->chartTitle('', $name)),
+            'patrimoine_evolution' === $name => $this->dualLineChart($data),
+            \in_array($name, ['split_monthly', 'monthly_split', 'patrimoine_compare'], true) => $this->groupedBars($data),
+            \in_array($name, ['trend', 'trend_conjonct', 'trend_struct', 'demolition_trend', 'trend_financial'], true) => $this->lineChart($data, $name),
+            \in_array($name, ['motifs', 'motifs_pie'], true) => $this->horizontalBars($data),
+            \in_array($name, ['financial_global', 'financial_agency'], true) => $this->horizontalBars($data, true),
+            default => $this->verticalBars($data),
         };
     }
 
     /**
      * @param array<string, mixed> $data
      */
-    private function verticalBars(array $data, string $title): ?string
+    private function verticalBars(array $data): ?string
     {
         $labels = $data['labels'] ?? [];
         $values = $data['values'] ?? $data['vacancy_count'] ?? [];
@@ -80,43 +85,36 @@ final class VacancyPdfChartRenderer
         }
 
         $plotW = self::WIDTH - self::MARGIN * 2;
-        $plotH = self::HEIGHT - self::MARGIN - 28;
+        $plotH = self::HEIGHT - self::PLOT_TOP - 40;
         $max = max(1, ...array_map(static fn ($v): float => (float) $v, $values));
         $count = \count($labels);
-        $barW = max(8, ($plotW / max(1, $count)) * 0.55);
         $gap = $plotW / max(1, $count);
-
-        $bars = '';
+        $barW = max(10, min(48, $gap * 0.62));
+        $body = '';
 
         foreach ($labels as $i => $label) {
             $value = (float) ($values[$i] ?? 0);
-            $h = ($value / $max) * ($plotH - 12);
+            $h = ($value / $max) * ($plotH - 24);
             $x = self::MARGIN + $i * $gap + ($gap - $barW) / 2;
-            $y = self::MARGIN + ($plotH - $h);
-            $color = self::COLORS[$i % \count(self::COLORS)];
-            $bars .= \sprintf(
-                '<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="3" fill="%s"/>',
-                $x,
-                $y,
-                $barW,
-                $h,
-                $color,
-            );
-            $bars .= \sprintf(
-                '<text x="%.1f" y="%d" text-anchor="middle" font-size="9" fill="#667488">%s</text>',
+            $y = self::PLOT_TOP + ($plotH - $h);
+            $color = self::COLORS[0];
+            $body .= \sprintf('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="4" fill="%s"/>', $x, $y, $barW, $h, $color);
+            $body .= $this->valueLabel($x + $barW / 2, $y - 4, $this->formatValue($value));
+            $body .= \sprintf(
+                '<text x="%.1f" y="%d" text-anchor="middle" font-size="10" fill="#667488">%s</text>',
                 $x + $barW / 2,
-                self::HEIGHT - 8,
-                $this->escape($this->truncate((string) $label, 10)),
+                self::HEIGHT - 14,
+                $this->escape($this->truncate((string) $label, 12)),
             );
         }
 
-        return $this->wrapSvg($title, $bars.self::axis(self::MARGIN, self::MARGIN + $plotH, self::WIDTH - self::MARGIN));
+        return $this->wrapSvg($body.self::axis(self::MARGIN, self::PLOT_TOP + $plotH, self::WIDTH - self::MARGIN));
     }
 
     /**
      * @param array<string, mixed> $data
      */
-    private function groupedBars(array $data, string $title): ?string
+    private function groupedBars(array $data): ?string
     {
         $labels = $data['labels'] ?? [];
 
@@ -127,67 +125,135 @@ final class VacancyPdfChartRenderer
         $series = [];
 
         if (isset($data['conjoncturelle'])) {
-            $series['Conjonct.'] = $data['conjoncturelle'];
-            $series['Struct.'] = $data['structurelle'] ?? [];
-            $series['Demol.'] = $data['demolition'] ?? [];
+            $series = [
+                'Conjoncturelle' => ['color' => self::COLORS[2], 'values' => $data['conjoncturelle']],
+                'Structurelle' => ['color' => self::COLORS[1], 'values' => $data['structurelle'] ?? []],
+                'Demolition' => ['color' => self::COLORS[4], 'values' => $data['demolition'] ?? []],
+            ];
         } elseif (isset($data['total'])) {
-            $series['Total'] = $data['total'];
-            $series['Occupes'] = $data['occupes'] ?? [];
+            $series = [
+                'Patrimoine total' => ['color' => self::COLORS[0], 'values' => $data['total']],
+                'Logements occupes' => ['color' => self::COLORS[1], 'values' => $data['occupes'] ?? []],
+            ];
         } else {
-            return $this->verticalBars($data, $title);
+            return $this->verticalBars($data);
         }
 
         $flat = [];
-
-        foreach ($series as $values) {
-            foreach ($values as $v) {
+        foreach ($series as $item) {
+            foreach ($item['values'] as $v) {
                 $flat[] = (float) $v;
             }
         }
 
         $max = max(1, ...$flat);
         $plotW = self::WIDTH - self::MARGIN * 2;
-        $plotH = self::HEIGHT - self::MARGIN - 36;
+        $plotH = self::HEIGHT - self::PLOT_TOP - 48;
         $count = \count($labels);
         $groupW = $plotW / max(1, $count);
-        $barW = max(6, ($groupW / max(1, \count($series))) * 0.75);
-        $bars = '';
-        $legend = '';
+        $seriesCount = \count($series);
+        $barW = max(8, min(36, ($groupW / max(1, $seriesCount)) * 0.82));
+        $body = $this->legend($series);
         $si = 0;
 
-        foreach ($series as $seriesName => $values) {
-            $color = self::COLORS[$si % \count(self::COLORS)];
+        foreach ($series as $item) {
+            $color = $item['color'];
+            $values = $item['values'];
 
             foreach ($labels as $i => $label) {
                 $value = (float) ($values[$i] ?? 0);
-                $h = ($value / $max) * ($plotH - 12);
-                $x = self::MARGIN + $i * $groupW + $si * $barW + ($groupW - \count($series) * $barW) / 2;
-                $y = self::MARGIN + ($plotH - $h);
-                $bars .= \sprintf('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="2" fill="%s"/>', $x, $y, $barW, $h, $color);
+                $h = ($value / $max) * ($plotH - 24);
+                $x = self::MARGIN + $i * $groupW + $si * $barW + ($groupW - $seriesCount * $barW) / 2;
+                $y = self::PLOT_TOP + ($plotH - $h);
+                $body .= \sprintf('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="3" fill="%s"/>', $x, $y, $barW, $h, $color);
+                $body .= $this->valueLabel($x + $barW / 2, $y - 4, $this->formatValue($value), 8);
 
                 if (0 === $si) {
-                    $bars .= \sprintf(
-                        '<text x="%.1f" y="%d" text-anchor="middle" font-size="9" fill="#667488">%s</text>',
+                    $body .= \sprintf(
+                        '<text x="%.1f" y="%d" text-anchor="middle" font-size="10" fill="#667488">%s</text>',
                         self::MARGIN + $i * $groupW + $groupW / 2,
-                        self::HEIGHT - 8,
+                        self::HEIGHT - 14,
+                        $this->escape($this->truncate((string) $label, 12)),
+                    );
+                }
+            }
+
+            ++$si;
+        }
+
+        return $this->wrapSvg($body.self::axis(self::MARGIN, self::PLOT_TOP + $plotH, self::WIDTH - self::MARGIN));
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function dualLineChart(array $data): ?string
+    {
+        $labels = $data['labels'] ?? [];
+        $occupes = $data['occupes'] ?? [];
+        $vacants = $data['vacants'] ?? [];
+
+        if ([] === $labels || [] === $occupes) {
+            return null;
+        }
+
+        $plotW = self::WIDTH - self::MARGIN * 2 - 40;
+        $plotH = self::HEIGHT - self::PLOT_TOP - 48;
+        $count = max(1, \count($labels));
+        $leftMin = min($occupes);
+        $leftMax = max($occupes);
+        $leftRange = max(1, $leftMax - $leftMin);
+        $rightMin = min($vacants);
+        $rightMax = max($vacants);
+        $rightRange = max(1, $rightMax - $rightMin);
+
+        $series = [
+            ['label' => 'Logements occupes', 'color' => self::COLORS[1], 'values' => $occupes, 'axis' => 'left'],
+            ['label' => 'Lots vacants', 'color' => self::COLORS[2], 'values' => $vacants, 'axis' => 'right'],
+        ];
+
+        $body = $this->legend([
+            'Logements occupes' => ['color' => self::COLORS[1]],
+            'Lots vacants' => ['color' => self::COLORS[2]],
+        ]);
+        $plotLeft = self::MARGIN + 20;
+        $plotRight = self::WIDTH - self::MARGIN - 20;
+
+        foreach ($series as $serie) {
+            $points = [];
+            $isLeft = 'left' === $serie['axis'];
+            $min = $isLeft ? $leftMin : $rightMin;
+            $range = $isLeft ? $leftRange : $rightRange;
+
+            foreach ($labels as $i => $label) {
+                $value = (float) ($serie['values'][$i] ?? 0);
+                $x = $plotLeft + ($i / max(1, $count - 1)) * ($plotRight - $plotLeft);
+                $y = self::PLOT_TOP + $plotH - (($value - $min) / $range) * ($plotH - 20);
+                $points[] = \sprintf('%.1f,%.1f', $x, $y);
+                $body .= \sprintf('<circle cx="%.1f" cy="%.1f" r="3.5" fill="%s"/>', $x, $y, $serie['color']);
+                $body .= $this->valueLabel($x, $y - 8, $this->formatValue($value), 8);
+
+                if ($isLeft && (0 === $i % max(1, (int) floor($count / 6)) || $i === $count - 1)) {
+                    $body .= \sprintf(
+                        '<text x="%.1f" y="%d" text-anchor="middle" font-size="10" fill="#667488">%s</text>',
+                        $x,
+                        self::HEIGHT - 14,
                         $this->escape($this->truncate((string) $label, 10)),
                     );
                 }
             }
 
-            $legend .= \sprintf(
-                '<rect x="%d" y="%d" width="10" height="10" rx="2" fill="%s"/><text x="%d" y="%d" font-size="9" fill="#505d72">%s</text>',
-                self::MARGIN + $si * 110,
-                8,
-                $color,
-                self::MARGIN + $si * 110 + 14,
-                17,
-                $this->escape($seriesName),
+            $body .= \sprintf(
+                '<polyline fill="none" stroke="%s" stroke-width="2.5" points="%s"/>',
+                $serie['color'],
+                implode(' ', $points),
             );
-            ++$si;
         }
 
-        return $this->wrapSvg($title, $legend.$bars.self::axis(self::MARGIN, self::MARGIN + $plotH, self::WIDTH - self::MARGIN));
+        $body .= \sprintf('<text x="%d" y="%d" font-size="9" fill="%s">Occupes</text>', 8, self::PLOT_TOP + 12, self::COLORS[1]);
+        $body .= \sprintf('<text x="%d" y="%d" text-anchor="end" font-size="9" fill="%s">Vacants</text>', self::WIDTH - 8, self::PLOT_TOP + 12, self::COLORS[2]);
+
+        return $this->wrapSvg($body.self::axis($plotLeft, self::PLOT_TOP + $plotH, $plotRight));
     }
 
     /**
@@ -204,25 +270,19 @@ final class VacancyPdfChartRenderer
         $datasets = [];
 
         if (isset($data['vacancy_count'])) {
-            $datasets['Vacants'] = $data['vacancy_count'];
+            $datasets = [
+                'Lots vacants' => ['color' => self::COLORS[0], 'values' => $data['vacancy_count']],
+            ];
             if (isset($data['vacancy_rate'])) {
-                $datasets['Taux %'] = $data['vacancy_rate'];
+                $datasets['Taux vacance %'] = ['color' => self::COLORS[4], 'values' => $data['vacancy_rate']];
             }
-        } elseif (isset($data['total']) && 'patrimoine_evolution' === $name) {
-            $datasets['Occupes'] = $data['occupes'] ?? [];
-            $datasets['Vacants'] = $data['vacants'] ?? [];
-        } elseif (isset($data['total'])) {
-            $datasets['Total'] = $data['total'];
-            $datasets['Occupes'] = $data['occupes'] ?? [];
-            $datasets['Vacants'] = $data['vacants'] ?? [];
         } else {
-            $datasets['Serie'] = $data['values'] ?? [];
+            $datasets['Serie'] = ['color' => self::COLORS[0], 'values' => $data['values'] ?? []];
         }
 
         $flat = [];
-
-        foreach ($datasets as $values) {
-            foreach ($values as $v) {
+        foreach ($datasets as $item) {
+            foreach ($item['values'] as $v) {
                 $flat[] = (float) $v;
             }
         }
@@ -235,55 +295,45 @@ final class VacancyPdfChartRenderer
         $min = min(0, ...$flat);
         $range = max(1, $max - $min);
         $plotW = self::WIDTH - self::MARGIN * 2;
-        $plotH = self::HEIGHT - self::MARGIN - 28;
+        $plotH = self::HEIGHT - self::PLOT_TOP - 48;
         $count = max(1, \count($labels));
-        $paths = '';
-        $legend = '';
+        $body = $this->legend($datasets);
         $si = 0;
 
-        foreach ($datasets as $seriesName => $values) {
-            $color = self::COLORS[$si % \count(self::COLORS)];
+        foreach ($datasets as $item) {
             $points = [];
 
             foreach ($labels as $i => $label) {
-                $value = (float) ($values[$i] ?? 0);
+                $value = (float) ($item['values'][$i] ?? 0);
                 $x = self::MARGIN + ($i / max(1, $count - 1)) * $plotW;
-                $y = self::MARGIN + $plotH - (($value - $min) / $range) * ($plotH - 12);
+                $y = self::PLOT_TOP + $plotH - (($value - $min) / $range) * ($plotH - 20);
                 $points[] = \sprintf('%.1f,%.1f', $x, $y);
+                $body .= \sprintf('<circle cx="%.1f" cy="%.1f" r="3" fill="%s"/>', $x, $y, $item['color']);
 
-                if (0 === $si && ($i % max(1, (int) floor($count / 6)) === 0 || $i === $count - 1)) {
-                    $paths .= \sprintf(
-                        '<text x="%.1f" y="%d" text-anchor="middle" font-size="9" fill="#667488">%s</text>',
-                        $x,
-                        self::HEIGHT - 8,
-                        $this->escape($this->truncate((string) $label, 8)),
-                    );
+                if (0 === $si) {
+                    $body .= $this->valueLabel($x, $y - 8, $this->formatValue($value), 8);
+                    if (0 === $i % max(1, (int) floor($count / 6)) || $i === $count - 1) {
+                        $body .= \sprintf(
+                            '<text x="%.1f" y="%d" text-anchor="middle" font-size="10" fill="#667488">%s</text>',
+                            $x,
+                            self::HEIGHT - 14,
+                            $this->escape($this->truncate((string) $label, 10)),
+                        );
+                    }
                 }
             }
 
-            if ([] !== $points) {
-                $paths .= \sprintf('<polyline fill="none" stroke="%s" stroke-width="2.5" points="%s"/>', $color, implode(' ', $points));
-            }
-
-            $legend .= \sprintf(
-                '<rect x="%d" y="%d" width="10" height="10" rx="2" fill="%s"/><text x="%d" y="%d" font-size="9" fill="#505d72">%s</text>',
-                self::MARGIN + $si * 110,
-                8,
-                $color,
-                self::MARGIN + $si * 110 + 14,
-                17,
-                $this->escape($seriesName),
-            );
+            $body .= \sprintf('<polyline fill="none" stroke="%s" stroke-width="2.5" points="%s"/>', $item['color'], implode(' ', $points));
             ++$si;
         }
 
-        return $this->wrapSvg($this->chartTitle('', $name), $legend.$paths.self::axis(self::MARGIN, self::MARGIN + $plotH, self::WIDTH - self::MARGIN));
+        return $this->wrapSvg($body.self::axis(self::MARGIN, self::PLOT_TOP + $plotH, self::WIDTH - self::MARGIN));
     }
 
     /**
      * @param array<string, mixed> $data
      */
-    private function horizontalBars(array $data, string $title, bool $isFinancial = false): ?string
+    private function horizontalBars(array $data, bool $isFinancial = false): ?string
     {
         $labels = $data['labels'] ?? [];
         $values = $data['values'] ?? [];
@@ -293,50 +343,103 @@ final class VacancyPdfChartRenderer
         }
 
         $max = max(1, ...array_map(static fn ($v): float => abs((float) $v), $values));
-        $plotW = self::WIDTH - self::MARGIN * 2 - 80;
-        $rowH = min(22, (self::HEIGHT - self::MARGIN - 20) / max(1, \count($labels)));
-        $bars = '';
+        $plotW = self::WIDTH - self::MARGIN * 2 - 100;
+        $availableH = self::HEIGHT - self::PLOT_TOP - 24;
+        $rowH = min(28, $availableH / max(1, \count($labels)));
+        $body = '';
 
         foreach ($labels as $i => $label) {
             $value = (float) ($values[$i] ?? 0);
             $w = ($value / $max) * $plotW;
-            $y = self::MARGIN + $i * ($rowH + 4);
+            $y = self::PLOT_TOP + $i * ($rowH + 6);
             $color = self::COLORS[$i % \count(self::COLORS)];
-            $bars .= \sprintf('<text x="%d" y="%.1f" font-size="9" fill="#667488">%s</text>', 8, $y + $rowH * 0.72, $this->escape($this->truncate((string) $label, 12)));
-            $bars .= \sprintf('<rect x="%d" y="%.1f" width="%.1f" height="%.1f" rx="3" fill="%s"/>', 80, $y, $w, $rowH - 2, $color);
-
-            if ($isFinancial) {
-                $bars .= \sprintf('<text x="%.1f" y="%.1f" font-size="9" fill="#505d72">%s</text>', 84 + $w, $y + $rowH * 0.72, number_format($value, 0, ',', ' '));
-            }
+            $body .= \sprintf('<text x="%d" y="%.1f" font-size="10" fill="#667488">%s</text>', self::MARGIN, $y + $rowH * 0.72, $this->escape($this->truncate((string) $label, 14)));
+            $body .= \sprintf('<rect x="%d" y="%.1f" width="%.1f" height="%.1f" rx="3" fill="%s"/>', self::MARGIN + 96, $y, $w, $rowH - 2, $color);
+            $body .= \sprintf(
+                '<text x="%.1f" y="%.1f" font-size="9" font-weight="bold" fill="#505d72">%s</text>',
+                self::MARGIN + 100 + $w,
+                $y + $rowH * 0.72,
+                $this->escape($this->formatValue($value, $isFinancial)),
+            );
         }
 
-        return $this->wrapSvg($title, $bars);
+        return $this->wrapSvg($body);
     }
 
-    private function wrapSvg(string $title, string $body): string
+    /**
+     * @param array<string, array{color?: string, values?: mixed, label?: string}>|array<string, array<string, mixed>> $series
+     */
+    private function legend(array $series): string
+    {
+        $html = '';
+        $x = self::MARGIN;
+        $i = 0;
+
+        foreach ($series as $name => $item) {
+            $color = $item['color'] ?? self::COLORS[$i % \count(self::COLORS)];
+            $label = \is_string($name) ? $name : (string) ($item['label'] ?? '');
+            $html .= \sprintf(
+                '<rect x="%d" y="%d" width="12" height="12" rx="2" fill="%s"/><text x="%d" y="%d" font-size="10" fill="#505d72">%s</text>',
+                $x,
+                self::LEGEND_TOP,
+                $color,
+                $x + 16,
+                self::LEGEND_TOP + 10,
+                $this->escape($label),
+            );
+            $x += 160;
+            ++$i;
+        }
+
+        return $html;
+    }
+
+    private function valueLabel(float $x, float $y, string $text, int $fontSize = 9): string
     {
         return \sprintf(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><rect width="100%%" height="100%%" fill="#ffffff"/><text x="%d" y="22" font-size="11" font-weight="bold" fill="#24469f">%s</text>%s</svg>',
+            '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="%d" font-weight="bold" fill="#505d72">%s</text>',
+            $x,
+            max(self::PLOT_TOP + 8, $y),
+            $fontSize,
+            $this->escape($text),
+        );
+    }
+
+    private function wrapSvg(string $body): string
+    {
+        return \sprintf(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><rect width="100%%" height="100%%" fill="#ffffff"/>%s</svg>',
             self::WIDTH,
             self::HEIGHT,
             self::WIDTH,
             self::HEIGHT,
-            self::MARGIN,
-            $this->escape($title),
             $body,
         );
     }
 
     private static function axis(float $x1, float $y, float $x2): string
     {
-        return \sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#eef1f6" stroke-width="1"/>', $x1, $y, $x2, $y);
+        return \sprintf('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#d8dee9" stroke-width="1"/>', $x1, $y, $x2, $y);
     }
 
-    private function chartTitle(string $tabId, string $name): string
+    private function formatValue(float $value, bool $currency = false): string
+    {
+        if ($currency) {
+            return number_format($value, 0, ',', ' ').' €';
+        }
+
+        if (abs($value) >= 1000) {
+            return number_format($value, 0, ',', ' ');
+        }
+
+        return number_format($value, 1, ',', ' ');
+    }
+
+    private function chartTitle(string $name): string
     {
         $map = [
             'patrimoine_compare' => 'Patrimoine — comparaison',
-            'patrimoine_evolution' => 'Evolution du patrimoine',
+            'patrimoine_evolution' => 'Evolution du patrimoine (occupes et vacants)',
             'split_monthly' => 'Repartition mensuelle vacance',
             'monthly_split' => 'Historique mensuel vacance',
             'typology_all' => 'Parc par typologie',

@@ -1,0 +1,20 @@
+<section class="panel overflow-hidden">
+    <div class="flex flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="min-w-0">
+            <h4 class="text-sm font-semibold text-ink-900">{{ lots_export.title }}</h4>
+            <p class="mt-1 text-xs text-ink-500">
+                {{ lots_export.count|number_format(0, ',', ' ') }} lot(s) dans votre perimetre
+                {% if scope is defined %}
+                    · {{ scope.describe }}
+                {% endif %}
+            </p>
+            <p class="mt-1 text-[11px] text-ink-400">Filtres interactifs et restrictions par agence a venir.</p>
+        </div>
+        <div class="flex shrink-0 flex-wrap gap-2">
+            <a href="{{ path('app_indicator_vacancy_export_lots_csv', { category: lots_export.category }) }}"
+               class="btn-primary px-3 py-2 text-xs">
+                Exporter la liste (CSV)
+            </a>
+        </div>
+    </div>
+</section>
