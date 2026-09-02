@@ -5,6 +5,7 @@ export default class extends Controller {
 
     connect() {
         this.currentKey = null;
+        this.currentGroupeController = null;
     }
 
     open(event) {
@@ -17,6 +18,7 @@ export default class extends Controller {
         }
 
         this.currentKey = key;
+        this.currentGroupeController = null;
         this.titleTarget.textContent = title;
         this.filenameTarget.value = this.slugify(title);
         this.modalTarget.classList.remove('hidden');
@@ -36,8 +38,45 @@ export default class extends Controller {
         });
     }
 
+    openGroupe(event) {
+        const panel = event.currentTarget.closest('[data-controller~="impayes-groupe-chart"]');
+
+        if (!panel) {
+            return;
+        }
+
+        const groupeController = this.application.getControllerForElementAndIdentifier(panel, 'impayes-groupe-chart');
+
+        if (!groupeController) {
+            return;
+        }
+
+        const selectedLabel = groupeController.selectTarget?.value ?? '';
+        const title = selectedLabel
+            ? `${groupeController.titleValue} — ${selectedLabel}`
+            : groupeController.titleValue;
+
+        this.currentKey = null;
+        this.currentGroupeController = groupeController;
+        this.titleTarget.textContent = title;
+        this.filenameTarget.value = this.slugify(title);
+        this.modalTarget.classList.remove('hidden');
+        this.modalTarget.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('overflow-hidden');
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                if (!groupeController.renderZoom(this.canvasTarget)) {
+                    this.close();
+                }
+            });
+        });
+    }
+
     close() {
         this.chartsController?.destroyZoom();
+        this.currentGroupeController?.destroyZoomChart();
+        this.currentGroupeController = null;
         this.modalTarget.classList.add('hidden');
         this.modalTarget.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('overflow-hidden');
@@ -61,7 +100,8 @@ export default class extends Controller {
     }
 
     download() {
-        const url = this.chartsController?.getZoomImageUrl();
+        const url = this.currentGroupeController?.getZoomImageUrl()
+            ?? this.chartsController?.getZoomImageUrl();
 
         if (!url) {
             return;

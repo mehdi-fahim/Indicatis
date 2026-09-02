@@ -23,7 +23,8 @@ final class VacancyIndicatorControllerTest extends WebTestCase
         self::assertSelectorTextContains('h2', 'Vacance du patrimoine');
         self::assertSelectorExists('[data-controller~="vacancy-tabs"]');
         self::assertSelectorExists('[data-controller~="indicator-charts"]');
-        self::assertSelectorTextContains('.panel-accent', 'Donnees reelles');
+        self::assertSelectorTextContains('.indicator-header', 'Donnees reelles');
+        self::assertSelectorExists('.stat-card');
         self::assertSelectorExists('.vacancy-tab-nav');
         self::assertSelectorExists('[data-vacancy-tab-panel="global"]');
         self::assertSelectorExists('[data-vacancy-tab-panel="current"]');

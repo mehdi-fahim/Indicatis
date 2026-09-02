@@ -1,0 +1,22 @@
+{#
+    En-tete de page admin — fond blanc.
+
+    Variables : eyebrow, title, description, count, count_label
+#}
+<header class="indicator-header">
+    <div class="indicator-header__grid">
+        <div class="min-w-0">
+            <p class="eyebrow">{{ eyebrow|default('Indicatis') }}</p>
+            <h2 class="section-title mt-1">{{ title }}</h2>
+            {% if description is defined and description %}
+                <p class="section-desc mt-1.5 max-w-2xl">{{ description }}</p>
+            {% endif %}
+        </div>
+        {% if count is defined %}
+            <div class="meta-pill meta-pill--brand px-4 py-3 text-center">
+                <p class="text-2xl font-bold tabular text-brand-700">{{ count }}</p>
+                <p class="text-[10px] font-semibold uppercase tracking-wide text-ink-400">{{ count_label|default('resultat' ~ (count > 1 ? 's' : '')) }}</p>
+            </div>
+        {% endif %}
+    </div>
+</header>

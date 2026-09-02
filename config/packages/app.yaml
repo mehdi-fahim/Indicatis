@@ -41,6 +41,8 @@ parameters:
     # Echantillon vacance (20 lots) — structure identique a l'export Oracle.
     app.vacancy.sample_path: '%kernel.project_dir%/data/fixtures/vacancy/VACANCES_202608241509.csv'
 
+    app.impayes.sample_path: '%kernel.project_dir%/data/fixtures/impayes/IMPAYES_sample.csv'
+
     # Jeu de donnees pour l'administration en environnement de test.
     app.admin.demo_users:
         - { code: 'ADMIN', last_name: 'Test', first_name: 'Administrateur', group_code: 'ADM', tier_code: '001', state: 'A' }

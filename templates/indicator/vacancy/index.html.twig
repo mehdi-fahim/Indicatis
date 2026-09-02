@@ -5,7 +5,7 @@
 {% block title %}Vacance du patrimoine — Indicatis{% endblock %}
 
 {% block body %}
-    <div class="mx-auto max-w-7xl space-y-4"
+    <div class="page-stack"
          data-controller="vacancy-tabs indicator-charts chart-zoom"
          data-action="keydown@window->chart-zoom#closeOnEscape"
          data-vacancy-tabs-active-value="global"
@@ -17,25 +17,19 @@
          }|json_encode|e('html_attr') }}"
          data-indicator-charts-config-value="{{ indicator.charts_config|json_encode|e('html_attr') }}">
 
-        {# En-tete #}
-        <section class="panel panel-accent overflow-hidden px-5 py-4 sm:px-6">
-            <div class="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div class="min-w-0">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-400">Indicateur</p>
-                        <span class="rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-brand-100">Donnees reelles</span>
-                        <span class="rounded-full border border-accent-400/40 bg-accent-400/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-accent-200">{{ indicator.total_lots|number_format(0, ',', ' ') }} logements</span>
-                    </div>
-                    <h2 class="mt-1 text-xl font-semibold tracking-tight text-white sm:text-2xl">Vacance du patrimoine</h2>
-                    <p class="mt-1 text-xs text-brand-100/80">{{ indicator.source|default('Requete Oracle — consultation') }}</p>
-                </div>
-                <div class="flex shrink-0 flex-wrap gap-2 text-xs text-brand-100">
-                    <span class="rounded-md border border-white/15 bg-white/10 px-2.5 py-1" title="Perimetre de donnees">{{ scope.describe }}</span>
-                    <span class="rounded-md border border-white/15 bg-white/10 px-2.5 py-1">{{ indicator.period_label }}</span>
-                    <span class="rounded-md border border-white/15 bg-white/10 px-2.5 py-1">MAJ {{ indicator.updated_at }}</span>
-                </div>
-            </div>
-        </section>
+        {% include '_partials/indicator_header.html.twig' with {
+            title: 'Vacance du patrimoine',
+            description: indicator.source|default('Requete Oracle — consultation'),
+            badges: [
+                { label: 'Donnees reelles', tone: 'brand' },
+                { label: indicator.total_lots|number_format(0, ',', ' ') ~ ' logements', tone: 'coral' },
+            ],
+            meta_pills: [
+                scope.describe,
+                indicator.period_label,
+                'MAJ ' ~ indicator.updated_at,
+            ],
+        } %}
 
         {# Onglets + description + exports #}
         <section class="panel overflow-hidden">
@@ -56,20 +50,11 @@
 
         {# ── ONGLET GLOBAL ── #}
         <div data-vacancy-tabs-target="panel" data-vacancy-tab-panel="global" class="space-y-4">
-            <section class="panel overflow-hidden">
-                <div class="kpi-strip">
-                    {% for kpi in tabs.global.kpis %}
-                        <article class="kpi-strip-item {{ not loop.last ? 'border-b border-ink-100 lg:border-b-0' : '' }}">
-                            <p class="kpi-strip-label">{{ kpi.label }}</p>
-                            <p class="kpi-strip-value">{{ kpi.value }}</p>
-                            <div class="kpi-strip-footer">
-                                <span class="truncate text-[11px] text-ink-500">{{ kpi.hint }}</span>
-                                {% if kpi.delta %}<span class="badge shrink-0 badge-brand">{{ kpi.delta }}</span>{% endif %}
-                            </div>
-                        </article>
-                    {% endfor %}
-                </div>
-            </section>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {% for kpi in tabs.global.kpis %}
+                    {% include 'indicator/vacancy/_kpi_card.html.twig' with { kpi: kpi } %}
+                {% endfor %}
+            </div>
 
             <div class="grid gap-4 xl:grid-cols-3">
                 {% if tabs.global.charts.patrimoine_compare is defined %}
@@ -83,11 +68,18 @@
 
                     <section class="panel flex flex-col justify-center p-5">
                         {% if tabs.global.variation %}
-                            <p class="text-[10px] font-semibold uppercase tracking-wider text-ink-500">Variation</p>
-                            <p class="mt-2 text-2xl font-bold text-ink-900">{{ tabs.global.variation.label }}</p>
-                        {% endif %}
-                        {% if tabs.global.comment %}
-                            <p class="mt-4 text-sm leading-relaxed text-ink-600">{{ tabs.global.comment }}</p>
+                            <p class="text-[10px] font-semibold uppercase tracking-wider text-ink-500">Variation vs mois precedent</p>
+                            <p class="mt-2 text-2xl font-bold tabular text-brand-600">{{ tabs.global.variation.label }}</p>
+                            <dl class="mt-4 space-y-2 text-sm">
+                                <div class="flex items-center justify-between rounded-lg bg-ink-50 px-3 py-2">
+                                    <dt class="text-ink-500">M-1 · {{ tabs.global.variation.previous_label }}</dt>
+                                    <dd class="font-semibold tabular text-ink-800">{{ tabs.global.variation.previous_total|number_format(0, ',', ' ') }}</dd>
+                                </div>
+                                <div class="flex items-center justify-between rounded-lg bg-brand-50 px-3 py-2">
+                                    <dt class="text-brand-700">Actuel · {{ tabs.global.variation.current_label }}</dt>
+                                    <dd class="font-semibold tabular text-brand-800">{{ tabs.global.variation.current_total|number_format(0, ',', ' ') }}</dd>
+                                </div>
+                            </dl>
                         {% endif %}
                     </section>
 
@@ -130,11 +122,7 @@
         <div data-vacancy-tabs-target="panel" data-vacancy-tab-panel="current" hidden class="space-y-4">
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {% for kpi in tabs.current.kpis %}
-                    <article class="vacancy-kpi-card vacancy-kpi-card--{{ kpi.tone }}">
-                        <p class="text-[10px] font-semibold uppercase tracking-wider opacity-80">{{ kpi.label }}</p>
-                        <p class="mt-2 text-2xl font-bold tabular">{{ kpi.value }}</p>
-                        <p class="mt-1 text-xs opacity-80">{{ kpi.hint }}</p>
-                    </article>
+                    {% include 'indicator/vacancy/_kpi_card.html.twig' with { kpi: kpi } %}
                 {% endfor %}
             </div>
 
@@ -173,11 +161,7 @@
         <div data-vacancy-tabs-target="panel" data-vacancy-tab-panel="structural" hidden class="space-y-4">
             <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {% for kpi in tabs.structural.kpis %}
-                    <article class="vacancy-kpi-card vacancy-kpi-card--{{ kpi.tone }}">
-                        <p class="text-[10px] font-semibold uppercase tracking-wider opacity-80">{{ kpi.label }}</p>
-                        <p class="mt-2 text-2xl font-bold tabular">{{ kpi.value }}</p>
-                        <p class="mt-1 text-xs opacity-80">{{ kpi.hint }}</p>
-                    </article>
+                    {% include 'indicator/vacancy/_kpi_card.html.twig' with { kpi: kpi } %}
                 {% endfor %}
             </div>
 
@@ -209,17 +193,11 @@
 
         {# ── ONGLET SYNTHESE ── #}
         <div data-vacancy-tabs-target="panel" data-vacancy-tab-panel="synthesis" hidden class="space-y-4">
-            <section class="panel overflow-hidden">
-                <div class="kpi-strip">
-                    {% for kpi in tabs.synthesis.kpis %}
-                        <article class="kpi-strip-item {{ not loop.last ? 'border-b border-ink-100 lg:border-b-0' : '' }}">
-                            <p class="kpi-strip-label">{{ kpi.label }}</p>
-                            <p class="kpi-strip-value">{{ kpi.value }}</p>
-                            <p class="mt-1 text-[11px] text-ink-500">{{ kpi.hint }}</p>
-                        </article>
-                    {% endfor %}
-                </div>
-            </section>
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {% for kpi in tabs.synthesis.kpis %}
+                    {% include 'indicator/vacancy/_kpi_card.html.twig' with { kpi: kpi } %}
+                {% endfor %}
+            </div>
 
             <section class="panel overflow-hidden">
                 <header class="border-b border-ink-100 px-4 py-3">

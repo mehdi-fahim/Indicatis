@@ -4,21 +4,30 @@ import { Chart, registerables } from 'chart.js';
 Chart.register(...registerables);
 
 const COLORS = {
-    brand: '#2b56c4',
-    brandLight: 'rgba(43, 86, 196, 0.12)',
-    ok: '#10906a',
-    teal: '#0d7377',
-    cyan: '#17a2b8',
-    warn: '#c07806',
-    gold: '#c9a227',
-    alert: '#c8342f',
-    accent: '#c9a227',
-    ink400: '#8895ab',
-    purple: '#6b4fc7',
-    orange: '#e07b00',
+    indigo: '#667EEA',
+    indigoLight: 'rgba(102, 126, 234, 0.18)',
+    indigoSoft: '#A5B4FC',
+    coral: '#FF8A80',
+    coralLight: 'rgba(255, 138, 128, 0.15)',
+    lavender: '#EEF1F8',
+    brand: '#667EEA',
+    brandLight: 'rgba(102, 126, 234, 0.18)',
+    ok: '#22C55E',
+    amber: '#F59E0B',
+    gold: '#FFAB91',
+    slate: '#9BA4B7',
+    stone: '#C5CCDB',
+    alert: '#EF4444',
+    accent: '#FF8A80',
+    ink400: '#9BA4B7',
+    orange: '#FF8A80',
+    teal: '#818CF8',
+    cyan: '#A5B4FC',
+    warn: '#F59E0B',
+    purple: '#764BA2',
 };
 
-const palette = [COLORS.brand, COLORS.ok, COLORS.warn, COLORS.alert, COLORS.accent, COLORS.purple, COLORS.orange, COLORS.cyan];
+const palette = [COLORS.indigo, COLORS.coral, COLORS.indigoSoft, COLORS.amber, COLORS.ok, COLORS.slate, COLORS.teal, COLORS.stone];
 
 const valueLabelsPlugin = {
     id: 'valueLabels',
@@ -37,8 +46,8 @@ const valueLabelsPlugin = {
         }
 
         ctx.save();
-        ctx.fillStyle = '#505d72';
-        ctx.font = '600 10px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#52586f';
+        ctx.font = '600 10px "Inter", sans-serif';
 
         chart.data.datasets.forEach((dataset, datasetIndex) => {
             const meta = chart.getDatasetMeta(datasetIndex);
@@ -116,29 +125,32 @@ function buildOptions(overrides = {}, zoom = false) {
         responsive: true,
         maintainAspectRatio: false,
         animation: zoom ? false : undefined,
-        layout: {
-            padding: { left: 8, right: 12, top: 22, bottom: 8 },
-        },
+        layout: { padding: { left: 8, right: 12, top: 22, bottom: 8 } },
         plugins: {
             legend: {
                 labels: {
                     boxWidth: 10,
                     boxHeight: 10,
                     usePointStyle: true,
-                    font: { family: 'Plus Jakarta Sans', size: fontSize },
-                    color: '#505d72',
+                    font: { family: 'Inter', size: fontSize },
+                    color: '#4a5568',
                 },
             },
             tooltip: {
                 enabled: true,
+                backgroundColor: '#1c2330',
+                titleFont: { family: 'Inter', size: fontSize, weight: '600' },
+                bodyFont: { family: 'Inter', size: fontSize },
+                padding: 10,
+                cornerRadius: 6,
             },
         },
         scales: {
             x: {
                 grid: { display: false },
                 ticks: {
-                    color: '#667488',
-                    font: { family: 'Plus Jakarta Sans', size: fontSize },
+                    color: '#5f6b7c',
+                    font: { family: 'Inter', size: fontSize },
                     maxRotation: zoom ? 0 : 45,
                     autoSkip: true,
                     maxTicksLimit: zoom ? 24 : 12,
@@ -147,19 +159,20 @@ function buildOptions(overrides = {}, zoom = false) {
             },
             y: {
                 grace: '8%',
-                grid: { color: '#eef1f6' },
+                grid: { color: '#e8eaf4' },
                 ticks: {
-                    color: '#667488',
-                    font: { family: 'Plus Jakarta Sans', size: fontSize },
+                    color: '#6b7289',
+                    font: { family: 'Inter', size: fontSize },
                     callback: (v) => formatValue(v),
                 },
             },
         },
         datasets: {
             bar: {
-                maxBarThickness: zoom ? 88 : 56,
+                maxBarThickness: zoom ? 80 : 52,
                 categoryPercentage: 0.72,
                 barPercentage: 0.82,
+                borderRadius: 4,
             },
         },
         ...overrides,
@@ -177,16 +190,22 @@ export default class extends Controller {
         this.zoomChart = null;
         this.zoomCanvas = null;
         this.renderTab('global');
-        this.element.addEventListener('vacancy-tabs:changed', (event) => {
+        this.onTabChanged = (event) => {
             this.renderTab(event.detail.tab);
             this.resizeAll();
-        });
+        };
+        this.element.addEventListener('vacancy-tabs:changed', this.onTabChanged);
+        this.element.addEventListener('impayes-tabs:changed', this.onTabChanged);
         window.addEventListener('resize', this.resizeAllBound = () => this.resizeAll());
         requestAnimationFrame(() => this.resizeAll());
     }
 
     disconnect() {
         window.removeEventListener('resize', this.resizeAllBound);
+        if (this.onTabChanged) {
+            this.element.removeEventListener('vacancy-tabs:changed', this.onTabChanged);
+            this.element.removeEventListener('impayes-tabs:changed', this.onTabChanged);
+        }
         this.destroyZoom();
         Object.values(this.charts).forEach((chart) => chart.destroy());
     }
@@ -273,13 +292,23 @@ export default class extends Controller {
     }
 
     createChart(name, canvas, data, zoom = false) {
-        if (!data?.labels?.length && !data?.vacancy_count?.length) {
+        if (!data?.labels?.length && !data?.values?.length && !data?.vacancy_count?.length && !data?.montants?.length) {
             return null;
         }
 
         switch (name) {
             case 'trend':
                 return this.lineTrend(canvas, data, zoom);
+            case 'trend_montant':
+                return this.simpleLine(canvas, data, COLORS.coral, zoom, 'currency');
+            case 'trend_pla':
+                return this.simpleLine(canvas, data, COLORS.brand, zoom);
+            case 'impayes_evolution':
+                return this.impayesEvolution(canvas, data, zoom);
+            case 'groupe_pie':
+                return this.doughnut(canvas, data, zoom);
+            case 'agency_montant':
+                return this.verticalBars(canvas, data, COLORS.brand, zoom, 'currency');
             case 'patrimoine_compare':
                 return this.patrimoineCompare(canvas, data, zoom);
             case 'patrimoine_evolution':
@@ -307,6 +336,76 @@ export default class extends Controller {
             default:
                 return this.verticalBars(canvas, data, COLORS.brand, zoom);
         }
+    }
+
+    impayesEvolution(canvas, data, zoom) {
+        return new Chart(canvas, {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: [
+                    {
+                        label: 'Encours (€)',
+                        data: data.montants,
+                        borderColor: COLORS.coral,
+                        backgroundColor: COLORS.coralLight,
+                        borderWidth: 2.5,
+                        fill: false,
+                        tension: 0.35,
+                        pointRadius: zoom ? 4 : 3,
+                        yAxisID: 'y',
+                    },
+                    {
+                        label: 'Comptes PLA',
+                        data: data.plas,
+                        borderColor: COLORS.brand,
+                        borderDash: [4, 4],
+                        borderWidth: 2.5,
+                        fill: false,
+                        tension: 0.35,
+                        pointRadius: zoom ? 4 : 3,
+                        yAxisID: 'y1',
+                    },
+                ],
+            },
+            options: {
+                ...buildOptions({}, zoom),
+                valueLabelFormat: 'currency',
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    x: buildOptions({}, zoom).scales.x,
+                    y: {
+                        ...buildOptions({}, zoom).scales.y,
+                        position: 'left',
+                        grace: '5%',
+                        ticks: { callback: (v) => formatValue(v, 'currency') },
+                        title: {
+                            display: true,
+                            text: 'Encours €',
+                            color: COLORS.coral,
+                            font: { size: zoom ? 11 : 10, weight: '600' },
+                        },
+                    },
+                    y1: {
+                        position: 'right',
+                        grace: '10%',
+                        beginAtZero: true,
+                        grid: { drawOnChartArea: false },
+                        ticks: { color: COLORS.brand },
+                        title: {
+                            display: true,
+                            text: 'Comptes PLA',
+                            color: COLORS.brand,
+                            font: { size: zoom ? 11 : 10, weight: '600' },
+                        },
+                    },
+                },
+                plugins: {
+                    ...buildOptions({}, zoom).plugins,
+                    valueLabels: { filter: (ctx) => ctx.datasetIndex === 0 },
+                },
+            },
+        });
     }
 
     lineTrend(canvas, data, zoom) {
@@ -394,9 +493,9 @@ export default class extends Controller {
             data: {
                 labels: data.labels,
                 datasets: [
-                    { label: 'Conjoncturelle', data: data.conjoncturelle, backgroundColor: COLORS.teal, borderRadius: 4 },
-                    { label: 'Structurelle', data: data.structurelle, backgroundColor: COLORS.orange, borderRadius: 4 },
-                    { label: 'Demolition', data: data.demolition, backgroundColor: COLORS.gold, borderRadius: 4 },
+                    { label: 'Conjoncturelle', data: data.conjoncturelle, backgroundColor: COLORS.indigo, borderRadius: 6 },
+                    { label: 'Structurelle', data: data.structurelle, backgroundColor: COLORS.indigoSoft, borderRadius: 6 },
+                    { label: 'Demolition', data: data.demolition, backgroundColor: COLORS.coral, borderRadius: 6 },
                 ],
             },
             options: buildOptions({
@@ -417,8 +516,8 @@ export default class extends Controller {
             data: {
                 labels: data.labels,
                 datasets: [
-                    { label: 'Patrimoine total', data: data.total, backgroundColor: COLORS.brand, borderRadius: 6 },
-                    { label: 'Logements occupes', data: data.occupes, backgroundColor: COLORS.orange, borderRadius: 6 },
+                    { label: 'Patrimoine total', data: data.total, backgroundColor: COLORS.indigo, borderRadius: 6 },
+                    { label: 'Logements occupes', data: data.occupes, backgroundColor: COLORS.coral, borderRadius: 6 },
                 ],
             },
             options: buildOptions({
@@ -501,7 +600,7 @@ export default class extends Controller {
                         grid: { drawOnChartArea: false },
                         ticks: {
                             color: COLORS.teal,
-                            font: { family: 'Plus Jakarta Sans', size: zoom ? 12 : 10 },
+                            font: { family: 'Inter', size: zoom ? 12 : 10 },
                             callback: (v) => formatValue(v),
                         },
                         title: {
@@ -517,7 +616,7 @@ export default class extends Controller {
     }
 
     durationBuckets(canvas, data, zoom) {
-        const colors = [COLORS.orange, COLORS.ok, COLORS.gold, COLORS.brand];
+        const colors = [COLORS.coral, COLORS.indigo, COLORS.amber, COLORS.indigoSoft, COLORS.ok];
 
         return new Chart(canvas, {
             type: 'bar',

@@ -1,10 +1,10 @@
 {#
-    Thème de formulaire Tailwind.
+    Thème de formulaire Tailwind — aligné sur la charte Indicatis (DESIGN.md).
 #}
 {% use "form_div_layout.html.twig" %}
 
 {% block field_classes -%}
-    w-full rounded-md border border-ink-300 bg-white px-3 py-2 text-sm text-ink-900 outline-none transition placeholder:text-ink-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:bg-ink-50 disabled:text-ink-400
+    field-input
 {%- endblock %}
 
 {% block form_row %}
@@ -19,7 +19,7 @@
 {% block form_label %}
     {% if label is not same as(false) %}
         {% set label_attr = label_attr|merge({
-            class: (label_attr.class|default('') ~ ' mb-1 block text-xs font-medium uppercase tracking-wide text-ink-500')|trim
+            class: (label_attr.class|default('') ~ ' field-label')|trim
         }) %}
     {% endif %}
     {{ parent() }}
@@ -36,46 +36,36 @@
 {% endblock %}
 
 {% block choice_widget_collapsed %}
-    {% set attr = attr|merge({class: (attr.class|default('') ~ ' ' ~ block('field_classes') ~ ' pr-8')|trim}) %}
+    {% set attr = attr|merge({class: (attr.class|default('') ~ ' field-select')|trim}) %}
     {{ parent() }}
 {% endblock %}
 
 {% block checkbox_widget %}
-    {% set attr = attr|merge({
-        class: (attr.class|default('') ~ ' size-4 rounded border-ink-300 text-brand-600 focus:ring-2 focus:ring-brand-500/20')|trim
-    }) %}
+    {% set attr = attr|merge({ class: (attr.class|default('') ~ ' field-checkbox')|trim }) %}
     {{ parent() }}
 {% endblock %}
 
 {% block radio_widget %}
-    {% set attr = attr|merge({
-        class: (attr.class|default('') ~ ' size-4 border-ink-300 text-brand-600 focus:ring-2 focus:ring-brand-500/20')|trim
-    }) %}
+    {% set attr = attr|merge({ class: (attr.class|default('') ~ ' field-checkbox rounded-full')|trim }) %}
     {{ parent() }}
 {% endblock %}
 
 {% block button_widget %}
-    {% set attr = attr|merge({
-        class: (attr.class|default('') ~ ' cursor-pointer')|trim
-    }) %}
+    {% set attr = attr|merge({ class: (attr.class|default('') ~ ' cursor-pointer')|trim }) %}
     {% if 'btn-primary' not in attr.class and 'btn-secondary' not in attr.class %}
-        {% set attr = attr|merge({
-            class: (attr.class ~ ' rounded-md border border-ink-300 bg-ink-50 px-3 py-2 text-sm font-medium text-ink-700 transition hover:bg-ink-100')|trim
-        }) %}
+        {% set attr = attr|merge({ class: (attr.class ~ ' btn-secondary btn-sm')|trim }) %}
     {% endif %}
     {{ parent() }}
 {% endblock %}
 
 {% block submit_widget %}
-    {% set attr = attr|merge({
-        class: (attr.class|default('btn-primary') ~ ' cursor-pointer')|trim
-    }) %}
+    {% set attr = attr|merge({ class: (attr.class|default('btn-primary') ~ ' cursor-pointer')|trim }) %}
     <button type="{{ type|default('submit') }}" {{ block('button_attributes') }}>{{ label|trans(label_translation_parameters, translation_domain) }}</button>
 {% endblock %}
 
 {% block form_help %}
     {% if help is not empty %}
-        {% set help_attr = help_attr|merge({class: (help_attr.class|default('') ~ ' mt-1 text-xs text-ink-500')|trim}) %}
+        {% set help_attr = help_attr|merge({ class: (help_attr.class|default('') ~ ' mt-1 text-xs text-ink-500')|trim }) %}
         {{ parent() }}
     {% endif %}
 {% endblock %}

@@ -502,11 +502,26 @@ final class VacancyTabBuilder
 
     private function kpi(string $label, string $value, string $hint, string $delta, string $trend): array
     {
-        return compact('label', 'value', 'hint', 'delta', 'trend');
+        $tone = match ($trend) {
+            'ok' => 'emerald',
+            'warn' => 'amber',
+            'alert' => 'coral',
+            default => 'blue',
+        };
+
+        return compact('label', 'value', 'hint', 'delta', 'trend', 'tone');
     }
 
     private function kpiCard(string $label, string $value, string $hint, string $tone): array
     {
+        $tone = match ($tone) {
+            'teal' => 'blue',
+            'gold' => 'amber',
+            'cyan' => 'sky',
+            'green' => 'emerald',
+            default => $tone,
+        };
+
         return ['label' => $label, 'value' => $value, 'hint' => $hint, 'tone' => $tone];
     }
 

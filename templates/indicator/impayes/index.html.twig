@@ -1,0 +1,178 @@
+{% extends 'base.html.twig' %}
+
+{% set tabs = indicator.tabs %}
+
+{% block title %}Impayes locataires — Indicatis{% endblock %}
+
+{% block body %}
+    <div class="page-stack"
+         data-controller="impayes-tabs indicator-charts chart-zoom"
+         data-action="keydown@window->chart-zoom#closeOnEscape"
+         data-impayes-tabs-active-value="global"
+         data-impayes-tabs-descriptions-value="{{ {
+             global: tabs.global.description,
+             evolution: tabs.evolution.description,
+             synthesis: tabs.synthesis.description
+         }|json_encode|e('html_attr') }}"
+         data-indicator-charts-config-value="{{ indicator.charts_config|json_encode|e('html_attr') }}">
+
+        {% include '_partials/indicator_header.html.twig' with {
+            title: 'Impayes locataires',
+            description: indicator.source|default('Oracle impaye_ama_2'),
+            badges: [
+                { label: 'Impayes AMA', tone: 'brand' },
+                { label: indicator.total_montant|number_format(0, ',', ' ') ~ ' € encours', tone: 'coral' },
+            ],
+            meta_pills: [
+                scope.describe,
+                indicator.period_label,
+                'MAJ ' ~ indicator.updated_at,
+            ],
+        } %}
+
+        <section class="panel overflow-hidden">
+            <nav class="vacancy-tab-nav" role="tablist" aria-label="Categories impayes">
+                <button type="button" role="tab" class="vacancy-tab-btn" data-impayes-tabs-target="btn" data-impayes-tab="global" data-action="impayes-tabs#select">Global</button>
+                <button type="button" role="tab" class="vacancy-tab-btn" data-impayes-tabs-target="btn" data-impayes-tab="evolution" data-action="impayes-tabs#select">Evolution</button>
+                <button type="button" role="tab" class="vacancy-tab-btn" data-impayes-tabs-target="btn" data-impayes-tab="synthesis" data-action="impayes-tabs#select">Synthese</button>
+            </nav>
+            <div class="border-t border-ink-100 px-5 py-3">
+                <p class="text-sm text-ink-500" data-impayes-tabs-target="description">{{ tabs.global.description }}</p>
+            </div>
+        </section>
+
+        {# Global #}
+        <div data-impayes-tabs-target="panel" data-impayes-tab-panel="global" class="space-y-4">
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {% for kpi in tabs.global.kpis %}
+                    {% include 'indicator/vacancy/_kpi_card.html.twig' with { kpi: kpi } %}
+                {% endfor %}
+            </div>
+
+            <div class="grid gap-4 xl:grid-cols-3">
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Evolution encours et PLA (12 mois)',
+                    subtitle: 'Double axe — montants et comptes',
+                    chart_key: 'global:impayes_evolution',
+                    height: 'h-80',
+                    class: 'xl:col-span-2'
+                } %}
+
+                {% include 'indicator/impayes/_groupe_evolution_panel.html.twig' with {
+                    title: 'Evolution par groupe',
+                    subtitle: 'Selectionnez un groupe pour voir son historique sur 12 mois',
+                    chart_config: tabs.global.charts.groupe_evolution,
+                    height: 'h-80'
+                } %}
+            </div>
+        </div>
+
+        {# Evolution #}
+        <div data-impayes-tabs-target="panel" data-impayes-tab-panel="evolution" hidden class="space-y-4">
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {% for kpi in tabs.evolution.kpis %}
+                    {% include 'indicator/vacancy/_kpi_card.html.twig' with { kpi: kpi } %}
+                {% endfor %}
+            </div>
+
+            <div class="grid gap-4 xl:grid-cols-2">
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Encours mensuel',
+                    chart_key: 'evolution:trend_montant',
+                    height: 'h-72'
+                } %}
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Comptes PLA mensuels',
+                    chart_key: 'evolution:trend_pla',
+                    height: 'h-72'
+                } %}
+            </div>
+
+            {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                title: 'Evolution combinee (12 mois)',
+                chart_key: 'evolution:impayes_evolution',
+                height: 'h-80',
+                class: 'xl:col-span-2'
+            } %}
+        </div>
+
+        {# Synthese #}
+        <div data-impayes-tabs-target="panel" data-impayes-tab-panel="synthesis" hidden class="space-y-4">
+            <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {% for kpi in tabs.synthesis.kpis %}
+                    {% include 'indicator/vacancy/_kpi_card.html.twig' with { kpi: kpi } %}
+                {% endfor %}
+            </div>
+
+            <div class="grid gap-4 xl:grid-cols-3">
+                {% include 'indicator/vacancy/_chart_panel.html.twig' with {
+                    title: 'Encours par agence (ESO)',
+                    chart_key: 'synthesis:agency_montant',
+                    height: 'h-72',
+                    class: 'xl:col-span-2'
+                } %}
+                {% include 'indicator/impayes/_groupe_evolution_panel.html.twig' with {
+                    title: 'Evolution par groupe',
+                    subtitle: 'Historique 12 mois du groupe selectionne',
+                    chart_config: tabs.synthesis.charts.groupe_evolution,
+                    height: 'h-72'
+                } %}
+            </div>
+
+            {% if tabs.synthesis.agency_table is defined and tabs.synthesis.agency_table %}
+                <section class="panel overflow-hidden">
+                    <div class="table-section-header">
+                        <h2 class="table-section-header__title">Detail par agence</h2>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Agence (ESO)</th>
+                                    <th>Encours</th>
+                                    <th>Comptes PLA</th>
+                                    <th>Moyenne / compte</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in tabs.synthesis.agency_table %}
+                                    <tr>
+                                        <td class="cell-primary">{{ row.agency }}</td>
+                                        <td class="cell-muted tabular">{{ row.montant|number_format(0, ',', ' ') }} €</td>
+                                        <td class="cell-muted tabular">{{ row.pla|number_format(0, ',', ' ') }}</td>
+                                        <td class="cell-muted tabular">{{ row.avg|number_format(0, ',', ' ') }} €</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            {% endif %}
+        </div>
+
+        <div data-chart-zoom-target="modal"
+             class="chart-zoom-modal hidden"
+             aria-hidden="true"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="chart-zoom-title"
+             data-action="click->chart-zoom#closeOnBackdrop">
+            <div class="chart-zoom-dialog panel" data-action="click->chart-zoom#stopPropagation">
+                <header class="flex items-center justify-between gap-3 border-b border-ink-100 px-4 py-3">
+                    <h3 id="chart-zoom-title" class="text-sm font-semibold text-ink-900" data-chart-zoom-target="title">Graphique</h3>
+                    <button type="button" class="chart-zoom-close" data-action="chart-zoom#close" aria-label="Fermer">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"/></svg>
+                    </button>
+                </header>
+                <div class="chart-zoom-canvas-wrap">
+                    <canvas data-chart-zoom-target="canvas"></canvas>
+                </div>
+                <footer class="flex flex-wrap items-center justify-end gap-2 border-t border-ink-100 px-4 py-3">
+                    <input type="hidden" data-chart-zoom-target="filename" value="graphique">
+                    <button type="button" class="btn-secondary px-3 py-1.5 text-xs" data-action="chart-zoom#close">Fermer</button>
+                    <button type="button" class="btn-primary px-3 py-1.5 text-xs" data-action="chart-zoom#download">Enregistrer en PNG</button>
+                </footer>
+            </div>
+        </div>
+    </div>
+{% endblock %}

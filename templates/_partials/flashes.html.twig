@@ -1,13 +1,11 @@
 {% for type, messages in app.flashes %}
     {% for message in messages %}
-        {% set tone = {
-            success: 'border-ok-500/30 bg-ok-100 text-ok-500',
-            warning: 'border-warn-500/30 bg-warn-100 text-warn-500',
-            error:   'border-alert-500/30 bg-alert-100 text-alert-500',
-        }[type]|default('border-brand-500/30 bg-brand-50 text-brand-700') %}
+        {% set alert_class = {
+            success: 'alert-success',
+            warning: 'alert border-warn-500/20 bg-warn-100 text-warn-500',
+            error: 'alert-error',
+        }[type]|default('alert border-brand-500/20 bg-brand-50 text-brand-700') %}
 
-        <div class="mb-4 rounded-lg border px-4 py-3 text-sm {{ tone }}">
-            {{ message }}
-        </div>
+        <div class="{{ alert_class }} mb-4">{{ message }}</div>
     {% endfor %}
 {% endfor %}

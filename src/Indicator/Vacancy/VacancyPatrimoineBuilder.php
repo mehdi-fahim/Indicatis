@@ -30,19 +30,27 @@ final class VacancyPatrimoineBuilder
 
         $reference = $monthly[\array_key_last($monthly)];
         $comparison = $this->findComparisonMonth($monthly, $reference);
+        $previous = $this->findPreviousMonth($monthly, $reference);
 
-        $deltaTotal = $reference['total_logements'] - $comparison['total_logements'];
-        $deltaPct = $comparison['total_logements'] > 0
-            ? round($deltaTotal / $comparison['total_logements'] * 100, 2)
-            : 0.0;
+        $variationOccupes = $this->buildMetricVariation($previous ?? $comparison, $reference, 'lots_occupes');
+        $variationTotal = $this->buildMetricVariation($previous ?? $comparison, $reference, 'total_logements');
 
         return [
             'reference' => $reference,
             'comparison' => $comparison,
+            'previous' => $previous,
             'variation' => [
-                'count' => $deltaTotal,
-                'rate' => $deltaPct,
-                'label' => $this->formatVariation($deltaTotal, $deltaPct),
+                'count' => $variationOccupes['count'],
+                'rate' => $variationOccupes['rate'],
+                'label' => ($variationOccupes['count'] >= 0 ? '+' : '').$this->fmtInt($variationOccupes['count']).' occupes',
+                'previous_label' => $variationOccupes['previous_label'],
+                'previous_total' => $variationOccupes['previous_total'],
+                'current_label' => $variationOccupes['current_label'],
+                'current_total' => $variationOccupes['current_total'],
+                'metric' => 'lots_occupes',
+                'metric_label' => 'Logements occupes',
+                'occupes' => $variationOccupes,
+                'total' => $variationTotal,
             ],
             'monthly' => $monthly,
             'kpis' => [
@@ -61,11 +69,17 @@ final class VacancyPatrimoineBuilder
                     'trend' => 'brand',
                 ],
                 [
-                    'label' => 'Variation',
-                    'value' => ($deltaTotal >= 0 ? '+' : '').$this->fmtInt($deltaTotal).' logements',
-                    'hint' => $this->formatVariation($deltaTotal, $deltaPct),
-                    'delta' => ($deltaPct >= 0 ? '+' : '').str_replace('.', ',', (string) $deltaPct).' %',
-                    'trend' => $deltaTotal >= 0 ? 'ok' : 'warn',
+                    'label' => 'Variation M-1',
+                    'value' => ($variationOccupes['count'] >= 0 ? '+' : '').$this->fmtInt($variationOccupes['count']).' occupes',
+                    'hint' => '',
+                    'delta' => ($variationOccupes['rate'] >= 0 ? '+' : '').str_replace('.', ',', (string) $variationOccupes['rate']).' %',
+                    'trend' => $variationOccupes['count'] >= 0 ? 'ok' : 'warn',
+                    'compare' => [
+                        'previous_label' => $variationOccupes['previous_label'],
+                        'previous_total' => $variationOccupes['previous_total'],
+                        'current_label' => $variationOccupes['current_label'],
+                        'current_total' => $variationOccupes['current_total'],
+                    ],
                 ],
                 [
                     'label' => 'Lots vacants',
@@ -88,13 +102,7 @@ final class VacancyPatrimoineBuilder
                     'vacants' => array_column($monthly, 'lots_vacants'),
                 ],
             ],
-            'comment' => \sprintf(
-                'Patrimoine de %s a %s logements entre %s et %s.',
-                $this->fmtInt($comparison['total_logements']),
-                $this->fmtInt($reference['total_logements']),
-                $comparison['label'],
-                $reference['label'],
-            ),
+            'comment' => '',
         ];
     }
 
@@ -167,7 +175,16 @@ final class VacancyPatrimoineBuilder
         return [
             'reference' => [],
             'comparison' => [],
-            'variation' => ['count' => 0, 'rate' => 0.0, 'label' => '—'],
+            'previous' => null,
+            'variation' => [
+                'count' => 0,
+                'rate' => 0.0,
+                'label' => '—',
+                'previous_label' => '',
+                'previous_total' => 0,
+                'current_label' => '',
+                'current_total' => 0,
+            ],
             'monthly' => [],
             'kpis' => [],
             'charts' => [
@@ -205,11 +222,50 @@ final class VacancyPatrimoineBuilder
         return '';
     }
 
-    private function formatVariation(int $delta, float $rate): string
+    /**
+     * @param list<array<string, mixed>> $monthly
+     *
+     * @return array<string, mixed>|null
+     */
+    private function findPreviousMonth(array $monthly, array $reference): ?array
     {
-        $sign = $delta >= 0 ? '+' : '';
+        $index = null;
 
-        return $sign.$this->fmtInt($delta).' logements · '.$sign.str_replace('.', ',', (string) $rate).' %';
+        foreach ($monthly as $i => $row) {
+            if ($row['periode'] === $reference['periode']) {
+                $index = $i;
+                break;
+            }
+        }
+
+        if (null === $index || 0 === $index) {
+            return null;
+        }
+
+        return $monthly[$index - 1];
+    }
+
+    /**
+     * @param array<string, mixed> $previous
+     * @param array<string, mixed> $reference
+     *
+     * @return array<string, mixed>
+     */
+    private function buildMetricVariation(array $previous, array $reference, string $field): array
+    {
+        $previousValue = (int) ($previous[$field] ?? 0);
+        $currentValue = (int) ($reference[$field] ?? 0);
+        $delta = $currentValue - $previousValue;
+        $rate = $previousValue > 0 ? round($delta / $previousValue * 100, 2) : 0.0;
+
+        return [
+            'count' => $delta,
+            'rate' => $rate,
+            'previous_label' => $previous['label'],
+            'previous_total' => $previousValue,
+            'current_label' => $reference['label'],
+            'current_total' => $currentValue,
+        ];
     }
 
     private function fmtInt(int $value): string

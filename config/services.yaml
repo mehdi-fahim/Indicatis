@@ -27,8 +27,11 @@ services:
 
     App\Indicator\Vacancy\VacancyIndicatorProviderInterface: '@App\Indicator\Vacancy\VacancyOracleDataProvider'
 
+    App\Indicator\Impayes\ImpayesIndicatorProviderInterface: '@App\Indicator\Impayes\ImpayesOracleDataProvider'
+
 when@test:
     services:
         App\Admin\AdminDirectoryRepositoryInterface: '@App\Admin\ConfigAdminDirectoryRepository'
         App\Security\Access\UserAccessRepositoryInterface: '@App\Security\Access\ConfigUserAccessRepository'
         App\Indicator\Vacancy\VacancyIndicatorProviderInterface: '@App\Indicator\Vacancy\VacancySampleDataProvider'
+        App\Indicator\Impayes\ImpayesIndicatorProviderInterface: '@App\Indicator\Impayes\ImpayesSampleDataProvider'

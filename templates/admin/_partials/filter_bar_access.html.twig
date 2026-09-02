@@ -1,11 +1,11 @@
-<section class="panel px-3 py-2.5 sm:px-4">
-    {{ form_start(filterForm, { attr: { class: 'access-filter-bar' } }) }}
-        <div class="access-filter-field">{{ form_label(filterForm.userCode) }}{{ form_widget(filterForm.userCode) }}</div>
-        <div class="access-filter-field">{{ form_label(filterForm.agency) }}{{ form_widget(filterForm.agency) }}</div>
-        <div class="access-filter-field">{{ form_label(filterForm.service) }}{{ form_widget(filterForm.service) }}</div>
-        <div class="access-filter-field">{{ form_label(filterForm.active) }}{{ form_widget(filterForm.active) }}</div>
-        <div class="access-filter-field">{{ form_label(filterForm.admin) }}{{ form_widget(filterForm.admin) }}</div>
-        <div class="access-filter-actions">
+<section class="panel panel-body--compact">
+    {{ form_start(filterForm, { attr: { class: 'filter-bar' } }) }}
+        <div class="filter-field">{{ form_label(filterForm.userCode) }}{{ form_widget(filterForm.userCode) }}</div>
+        <div class="filter-field">{{ form_label(filterForm.agency) }}{{ form_widget(filterForm.agency) }}</div>
+        <div class="filter-field">{{ form_label(filterForm.service) }}{{ form_widget(filterForm.service) }}</div>
+        <div class="filter-field">{{ form_label(filterForm.active) }}{{ form_widget(filterForm.active) }}</div>
+        <div class="filter-field">{{ form_label(filterForm.admin) }}{{ form_widget(filterForm.admin) }}</div>
+        <div class="filter-actions">
             {{ form_widget(filterForm.submit, { label: 'Filtrer', attr: { class: 'btn-primary' } }) }}
             {{ form_widget(filterForm.reset, { label: 'Reset', attr: { class: 'btn-secondary' } }) }}
         </div>

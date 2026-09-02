@@ -3,32 +3,35 @@
 {% block title %}Acces Indicatis — Indicatis{% endblock %}
 
 {% block body %}
-    <div class="mx-auto max-w-7xl space-y-4">
+    <div class="page-stack">
         {% include 'admin/_partials/header.html.twig' with {
-            title: 'Acces Indicatis',
-            description: 'Cochez admin ou actif directement. Les utilisateurs agence ne voient que leur perimetre (ex. AGENCE EST → AEST).',
-            count: pagination.totalItems,
+            description: 'Cochez admin ou actif directement. Les utilisateurs agence ne voient que leur perimetre.',
         } %}
 
         {% include 'admin/_partials/filter_bar_access.html.twig' %}
 
         <section class="panel overflow-hidden">
+            <div class="table-section-header">
+                <h2 class="table-section-header__title">Utilisateurs</h2>
+                <span class="table-section-header__meta">{{ pagination.totalItems }} compte(s)</span>
+            </div>
+
             {% if pagination.items is empty %}
                 {% include 'admin/_partials/empty_state.html.twig' with {
                     message: 'Aucun acces ne correspond aux filtres selectionnes.',
                 } %}
             {% else %}
                 <div class="overflow-x-auto">
-                    <table class="data-table text-xs">
+                    <table class="data-table">
                         <thead>
                             <tr>
                                 <th>Code</th>
                                 <th>Nom</th>
                                 <th>Agence</th>
                                 <th>Service</th>
-                                <th class="access-toggle-cell w-16">Admin</th>
-                                <th class="access-toggle-cell w-16">Actif</th>
-                                <th class="w-24">Perimetre</th>
+                                <th>Statut</th>
+                                <th>Admin</th>
+                                <th>Perimetre</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -37,24 +40,18 @@
                                 {% set toggle_url = path('app_admin_access_toggle', { code: access.code }) %}
                                 {% set toggle_token = csrf_token('access_toggle_' ~ access.code) %}
                                 <tr>
-                                    <td class="font-medium text-ink-900 tabular">{{ access.code }}</td>
-                                    <td>{{ access.displayName }}</td>
-                                    <td>{{ access.agency ?: '—' }}</td>
-                                    <td>{{ access.service ?: '—' }}</td>
-                                    <td class="access-toggle-cell">
+                                    <td class="cell-primary tabular">{{ access.code }}</td>
+                                    <td class="cell-muted">{{ access.displayName }}</td>
+                                    <td class="cell-muted">{{ access.agency ?: '—' }}</td>
+                                    <td class="cell-muted">{{ access.service ?: '—' }}</td>
+                                    <td>
+                                        {% if access.isActive %}
+                                            <span class="status-text status-text--ok">Actif</span>
+                                        {% else %}
+                                            <span class="status-text status-text--alert">Inactif</span>
+                                        {% endif %}
                                         <input type="checkbox"
-                                               class="access-toggle"
-                                               {% if access.isAdmin %}checked{% endif %}
-                                               aria-label="Administrateur {{ access.code }}"
-                                               data-controller="access-toggle"
-                                               data-access-toggle-url-value="{{ toggle_url }}"
-                                               data-access-toggle-field-value="is_admin"
-                                               data-access-toggle-token-value="{{ toggle_token }}"
-                                               data-action="access-toggle#toggle">
-                                    </td>
-                                    <td class="access-toggle-cell">
-                                        <input type="checkbox"
-                                               class="access-toggle"
+                                               class="toggle-check ml-2 align-middle"
                                                {% if access.isActive %}checked{% endif %}
                                                aria-label="Actif {{ access.code }}"
                                                data-controller="access-toggle"
@@ -63,7 +60,23 @@
                                                data-access-toggle-token-value="{{ toggle_token }}"
                                                data-action="access-toggle#toggle">
                                     </td>
-                                    <td class="tabular text-[11px] text-ink-500">
+                                    <td class="cell-muted">
+                                        {% if access.isAdmin %}
+                                            <span class="status-text status-text--ok">Oui</span>
+                                        {% else %}
+                                            <span class="cell-muted">Non</span>
+                                        {% endif %}
+                                        <input type="checkbox"
+                                               class="toggle-check ml-2 align-middle"
+                                               {% if access.isAdmin %}checked{% endif %}
+                                               aria-label="Administrateur {{ access.code }}"
+                                               data-controller="access-toggle"
+                                               data-access-toggle-url-value="{{ toggle_url }}"
+                                               data-access-toggle-field-value="is_admin"
+                                               data-access-toggle-token-value="{{ toggle_token }}"
+                                               data-action="access-toggle#toggle">
+                                    </td>
+                                    <td class="cell-muted tabular">
                                         {% if access.isAdmin %}
                                             Global
                                         {% elseif access.agency %}
@@ -74,8 +87,8 @@
                                     </td>
                                     <td class="text-right">
                                         <a href="{{ path('app_admin_access_edit', { code: access.code }) }}"
-                                           class="btn-secondary px-2 py-1 text-[11px]">
-                                            Agence / service
+                                           class="table-link">
+                                            Modifier →
                                         </a>
                                     </td>
                                 </tr>

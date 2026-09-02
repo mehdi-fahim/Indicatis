@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "lokuma": {
+      "comment": "Genere par https://skills.lokuma.ai/install.sh — adapter apres installation",
+      "command": "lokuma-design-agent",
+      "args": [],
+      "env": {
+        "LOKUMA_API_KEY": "coller_votre_cle_depuis_https://agent.lokuma.ai"
+      }
+    }
+  }
+}

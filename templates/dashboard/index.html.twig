@@ -3,109 +3,98 @@
 {% block title %}Tableau de bord — Indicatis{% endblock %}
 
 {% block body %}
-    <div class="mx-auto max-w-7xl space-y-6">
-        {# Hero de bienvenue #}
-        <section class="panel panel-accent overflow-hidden p-6 sm:p-8">
-            <div class="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-[0.25em] text-accent-400">Bienvenue</p>
-                    <h2 class="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                        {{ user.displayName }}
-                    </h2>
-                    <p class="mt-2 max-w-xl text-sm leading-relaxed text-brand-100/90">
-                        Votre espace de pilotage — indicateurs, controles et exports seront disponibles
-                        des la connexion aux donnees metier Oracle.
-                    </p>
-                </div>
-
-                <div class="grid shrink-0 grid-cols-3 gap-3">
-                    <div class="rounded-xl border border-white/10 bg-white/10 px-4 py-3 text-center backdrop-blur-sm">
-                        <p class="text-xl font-semibold tabular text-white">{{ user.agencyCodes|length ?: '—' }}</p>
-                        <p class="mt-0.5 text-[10px] uppercase tracking-wide text-brand-100/70">Agence(s)</p>
-                    </div>
-                    <div class="rounded-xl border border-white/10 bg-white/10 px-4 py-3 text-center backdrop-blur-sm">
-                        <p class="text-xl font-semibold tabular text-white">{{ user.serviceCodes|length ?: '—' }}</p>
-                        <p class="mt-0.5 text-[10px] uppercase tracking-wide text-brand-100/70">Service(s)</p>
-                    </div>
-                    <div class="rounded-xl border border-white/10 bg-white/10 px-4 py-3 text-center backdrop-blur-sm">
-                        <p class="text-xl font-semibold text-white">RO</p>
-                        <p class="mt-0.5 text-[10px] uppercase tracking-wide text-brand-100/70">Lecture seule</p>
-                    </div>
-                </div>
-            </div>
-            <div class="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full bg-brand-400/20 blur-3xl"></div>
-        </section>
-
-        <div class="grid gap-6 lg:grid-cols-2">
-            <section class="kpi-card">
-                <h3 class="text-xs font-semibold uppercase tracking-[0.2em] text-ink-500">Perimetre de consultation</h3>
-
-                <dl class="mt-5 space-y-4">
-                    <div>
-                        <dt class="text-[11px] uppercase tracking-wide text-ink-400">Agences autorisees</dt>
-                        <dd class="mt-1 text-sm font-medium text-ink-900">
-                            {% if scope.unrestricted %}
-                                Toutes <span class="font-normal text-ink-500">(administrateur)</span>
-                            {% elseif user.agencyCodes is not empty %}
-                                {{ user.agencyCodes|join(', ') }}
-                            {% else %}
-                                <span class="text-ink-500">Non renseigne</span>
-                            {% endif %}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-[11px] uppercase tracking-wide text-ink-400">Services autorises</dt>
-                        <dd class="mt-1 text-sm font-medium text-ink-900">
-                            {% if scope.unrestricted %}
-                                Tous <span class="font-normal text-ink-500">(administrateur)</span>
-                            {% elseif user.serviceCodes is not empty %}
-                                {{ user.serviceDisplayNames|join(', ') }}
-                            {% else %}
-                                <span class="text-ink-500">Non renseigne</span>
-                            {% endif %}
-                        </dd>
-                    </div>
-                </dl>
-            </section>
-
-            <section class="kpi-card">
-                <h3 class="text-xs font-semibold uppercase tracking-[0.2em] text-ink-500">Prochaines etapes</h3>
-                <ul class="mt-5 space-y-3 text-sm">
-                    <li class="flex items-start gap-3">
-                        <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-ok-100 text-xs text-ok-500">✓</span>
-                        <span class="text-ink-700">Connexion Oracle securisee, lecture seule.</span>
-                    </li>
-                    <li class="flex items-start gap-3">
-                        <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-ok-100 text-xs text-ok-500">✓</span>
-                        <span class="text-ink-700">Authentification et perimetre utilisateur.</span>
-                    </li>
-                    <li class="flex items-start gap-3">
-                        <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs text-brand-600">→</span>
-                        <span class="text-ink-600">Premiers indicateurs et graphiques Chart.js.</span>
-                    </li>
-                    <li class="flex items-start gap-3">
-                        <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs text-brand-600">→</span>
-                        <span class="text-ink-600">Controles metier et exports CSV / PDF.</span>
-                    </li>
-                </ul>
-            </section>
+    <div class="page-stack page-stack--narrow">
+        <div>
+            <p class="page-subtitle">Bienvenue</p>
+            <h2 class="page-title">{{ user.displayName }}</h2>
         </div>
 
-        {% if is_granted('ROLE_ADMIN') %}
-            <section class="panel p-6">
-                <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h3 class="text-sm font-semibold text-ink-900">Administration</h3>
-                        <p class="mt-1 text-sm text-ink-500">Consultez les utilisateurs et services Oracle.</p>
+        <section class="panel">
+            <div class="panel-header">
+                <h3 class="panel-header__title">Mon compte</h3>
+                <p class="panel-header__subtitle">Informations de session et profil d'acces</p>
+            </div>
+            <div class="panel-body pt-0">
+                <dl class="info-list">
+                    <div class="info-list__row">
+                        <dt class="info-list__label">Identifiant</dt>
+                        <dd class="info-list__value tabular">{{ user.userIdentifier }}</dd>
                     </div>
-                    <div class="flex flex-wrap gap-3">
-                        <a href="{{ path('app_admin_users') }}" class="btn-primary">Utilisateurs</a>
-                        <a href="{{ path('app_admin_services') }}" class="rounded-lg border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 shadow-sm transition hover:bg-ink-50">
-                            Services
-                        </a>
+                    <div class="info-list__row">
+                        <dt class="info-list__label">Nom affiche</dt>
+                        <dd class="info-list__value">{{ user.displayName }}</dd>
+                    </div>
+                    <div class="info-list__row">
+                        <dt class="info-list__label">Profil</dt>
+                        <dd>
+                            {% if is_granted('ROLE_ADMIN') %}
+                                <span class="badge badge-brand">Administrateur</span>
+                            {% else %}
+                                <span class="badge bg-ink-100 text-ink-500">Utilisateur</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div class="info-list__row">
+                        <dt class="info-list__label">Perimetre de donnees</dt>
+                        <dd class="info-list__value">{{ scope.describe }}</dd>
+                    </div>
+                    <div class="info-list__row">
+                        <dt class="info-list__label">Mode d'acces</dt>
+                        <dd class="info-list__value">Oracle lecture seule</dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h3 class="panel-header__title">Mon perimetre</h3>
+                <p class="panel-header__subtitle">Agences et services visibles dans les indicateurs</p>
+            </div>
+            <div class="panel-body pt-0">
+                <div class="info-list">
+                    <div class="info-list__row">
+                        <dt class="info-list__label">Agences</dt>
+                        <dd class="text-right">
+                            {% if scope.unrestricted %}
+                                <span class="info-list__value">Toutes les agences</span>
+                            {% elseif agencies is not empty %}
+                                <ul class="flex flex-wrap justify-end gap-1.5">
+                                    {% for agency in agencies %}
+                                        <li class="badge badge-brand">{{ agency.label }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <span class="text-sm text-ink-400">Aucune agence renseignee</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div class="info-list__row">
+                        <dt class="info-list__label">Services</dt>
+                        <dd class="text-right">
+                            {% if scope.unrestricted %}
+                                <span class="info-list__value">Tous les services</span>
+                            {% elseif services is not empty %}
+                                <ul class="flex flex-wrap justify-end gap-1.5">
+                                    {% for service in services %}
+                                        <li class="badge bg-data-lavender-soft text-brand-700">{{ service.label }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <span class="text-sm text-ink-400">Aucun service renseigne</span>
+                            {% endif %}
+                        </dd>
                     </div>
                 </div>
-            </section>
-        {% endif %}
+
+                {% if is_granted('ROLE_ADMIN') %}
+                    <div class="mt-2 border-t border-ink-100 pt-5">
+                        <a href="{{ path('app_admin_access') }}" class="btn-secondary btn-sm">
+                            Gerer les acces utilisateurs →
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </section>
     </div>
 {% endblock %}
