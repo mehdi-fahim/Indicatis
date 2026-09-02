@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Security\User;
 
+use App\Security\Access\AccessScopeBuilder;
+use App\Security\Access\UserAccessRepositoryInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
@@ -11,11 +13,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 
 /**
- * Fournisseur d'utilisateurs adosse a la configuration.
- *
- * Solution provisoire, le temps de choisir le SGBD applicatif. Elle sera
- * remplacee par un fournisseur Doctrine sans impact sur le reste du code,
- * puisque tout consomme ScopedUserInterface et non cette classe.
+ * Fournisseur d'utilisateurs pour l'environnement de test.
  *
  * @implements UserProviderInterface<AppUser>
  */
@@ -33,6 +31,8 @@ final readonly class ConfigUserProvider implements UserProviderInterface
     public function __construct(
         #[Autowire('%app.users%')]
         private array $users,
+        private UserAccessRepositoryInterface $accessRepository,
+        private AccessScopeBuilder $accessScopeBuilder,
     ) {
     }
 
@@ -54,13 +54,24 @@ final readonly class ConfigUserProvider implements UserProviderInterface
             ));
         }
 
+        $access = $this->accessRepository->findByCode($identifier);
+
+        if (null === $access || !$access->isActive) {
+            throw new UserNotFoundException(
+                'Ce compte n\'est pas autorise sur Indicatis ou est desactive.',
+            );
+        }
+
+        $scope = $this->accessScopeBuilder->build($access);
+
         return new AppUser(
             username: $identifier,
             passwordHash: $hash,
-            roles: $definition['roles'] ?? ['ROLE_USER'],
-            displayName: $definition['display_name'] ?? $identifier,
-            agencyCodes: array_values(array_map(strtoupper(...), $definition['agencies'] ?? [])),
-            serviceCodes: array_values(array_map(strtoupper(...), $definition['services'] ?? [])),
+            roles: $scope['roles'],
+            displayName: $definition['display_name'] ?? $access->displayName(),
+            agencyCodes: $scope['agencyCodes'],
+            serviceCodes: $scope['serviceCodes'],
+            serviceLabels: $scope['serviceLabels'],
         );
     }
 
@@ -94,9 +105,6 @@ final readonly class ConfigUserProvider implements UserProviderInterface
             throw new UnsupportedUserException(\sprintf('Type d\'utilisateur non gere : "%s".', $user::class));
         }
 
-        // Rechargement depuis la configuration a chaque requete : une
-        // modification du perimetre est ainsi prise en compte immediatement,
-        // sans attendre une reconnexion.
         return $this->loadUserByIdentifier($user->getUserIdentifier());
     }
 

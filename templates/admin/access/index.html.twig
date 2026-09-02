@@ -1,0 +1,91 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Acces Indicatis — Indicatis{% endblock %}
+
+{% block body %}
+    <div class="mx-auto max-w-7xl space-y-4">
+        {% include 'admin/_partials/header.html.twig' with {
+            title: 'Acces Indicatis',
+            description: 'Cochez admin ou actif directement. Les utilisateurs agence ne voient que leur perimetre (ex. AGENCE EST → AEST).',
+            count: pagination.totalItems,
+        } %}
+
+        {% include 'admin/_partials/filter_bar_access.html.twig' %}
+
+        <section class="panel overflow-hidden">
+            {% if pagination.items is empty %}
+                {% include 'admin/_partials/empty_state.html.twig' with {
+                    message: 'Aucun acces ne correspond aux filtres selectionnes.',
+                } %}
+            {% else %}
+                <div class="overflow-x-auto">
+                    <table class="data-table text-xs">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Nom</th>
+                                <th>Agence</th>
+                                <th>Service</th>
+                                <th class="access-toggle-cell w-16">Admin</th>
+                                <th class="access-toggle-cell w-16">Actif</th>
+                                <th class="w-24">Perimetre</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for access in pagination.items %}
+                                {% set toggle_url = path('app_admin_access_toggle', { code: access.code }) %}
+                                {% set toggle_token = csrf_token('access_toggle_' ~ access.code) %}
+                                <tr>
+                                    <td class="font-medium text-ink-900 tabular">{{ access.code }}</td>
+                                    <td>{{ access.displayName }}</td>
+                                    <td>{{ access.agency ?: '—' }}</td>
+                                    <td>{{ access.service ?: '—' }}</td>
+                                    <td class="access-toggle-cell">
+                                        <input type="checkbox"
+                                               class="access-toggle"
+                                               {% if access.isAdmin %}checked{% endif %}
+                                               aria-label="Administrateur {{ access.code }}"
+                                               data-controller="access-toggle"
+                                               data-access-toggle-url-value="{{ toggle_url }}"
+                                               data-access-toggle-field-value="is_admin"
+                                               data-access-toggle-token-value="{{ toggle_token }}"
+                                               data-action="access-toggle#toggle">
+                                    </td>
+                                    <td class="access-toggle-cell">
+                                        <input type="checkbox"
+                                               class="access-toggle"
+                                               {% if access.isActive %}checked{% endif %}
+                                               aria-label="Actif {{ access.code }}"
+                                               data-controller="access-toggle"
+                                               data-access-toggle-url-value="{{ toggle_url }}"
+                                               data-access-toggle-field-value="is_active"
+                                               data-access-toggle-token-value="{{ toggle_token }}"
+                                               data-action="access-toggle#toggle">
+                                    </td>
+                                    <td class="tabular text-[11px] text-ink-500">
+                                        {% if access.isAdmin %}
+                                            Global
+                                        {% elseif access.agency %}
+                                            {{ access.agency }}
+                                        {% else %}
+                                            Aucun
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-right">
+                                        <a href="{{ path('app_admin_access_edit', { code: access.code }) }}"
+                                           class="btn-secondary px-2 py-1 text-[11px]">
+                                            Agence / service
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% include 'admin/_partials/pagination.html.twig' with { route: 'app_admin_access' } %}
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

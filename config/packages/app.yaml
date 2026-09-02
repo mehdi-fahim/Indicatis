@@ -1,35 +1,42 @@
 parameters:
     app.sql_dir: '%kernel.project_dir%/sql'
 
-    # Correspondance MGGUT_COD (Oracle) => roles Symfony.
-    # Exemple : { ADMIN: ['ROLE_ADMIN'], MANAGER: ['ROLE_MANAGER'] }
-    app.auth.role_map: {}
-
-    # Correspondance MGUTI_COD (Oracle) => roles Symfony (prioritaire sur role_map).
-    app.auth.user_role_map:
-        MFAHIM: ['ROLE_ADMIN']
+    # Correspondance libelle ACCESS_USER_INDICATIS.AGENCE => codes R01_ESO Oracle.
+    app.access.agency_map:
+        'SIEGE': []
+        'AGENCE EST': ['AEST']
+        'AGENCE NORD-EST': ['ANEST']
+        'AGENCE NORD EST': ['ANEST']
+        'AGENCE NORD': ['ANORD']
+        'AGENCE SUD': ['ASUD']
 
     app.auth.default_roles: ['ROLE_USER']
+
+    app.agencies:
+        - { code: 'AEST', label: 'Agence Est' }
+        - { code: 'ANEST', label: 'Agence Nord-Est' }
+        - { code: 'ANORD', label: 'Agence Nord' }
+        - { code: 'ASUD', label: 'Agence Sud' }
+
+    app.services: []
 
     # Compte de test local, utilise uniquement en environnement "test".
     app.users:
         admin:
             password_hash: '%env(ADMIN_PASSWORD_HASH)%'
             display_name: 'Administrateur test'
-            roles: ['ROLE_ADMIN']
-            agencies: []
-            services: []
         standard:
             password_hash: '%env(ADMIN_PASSWORD_HASH)%'
             display_name: 'Utilisateur standard'
-            roles: ['ROLE_USER']
-            agencies: []
-            services: []
-
-    app.agencies: []
-    app.services: []
 
     app.admin.page_size: 25
+
+    # Acces Indicatis pour les tests (equivalent ACCESS_USER_INDICATIS).
+    app.admin.demo_access:
+        - { code: 'ADMIN', agency: 'SIEGE', service: 'Administration', is_admin: true, is_active: true, last_name: 'Test', first_name: 'Administrateur' }
+        - { code: 'MANAGER1', agency: 'AGENCE EST', service: 'Location', is_admin: false, is_active: true, last_name: 'Martin', first_name: 'Sophie' }
+        - { code: 'USER01', agency: 'AGENCE EST', service: 'Location', is_admin: false, is_active: true, last_name: 'Durand', first_name: 'Paul' }
+        - { code: 'STANDARD', agency: 'AGENCE EST', service: 'Location', is_admin: false, is_active: true, last_name: 'Standard', first_name: 'Utilisateur' }
 
     # Echantillon vacance (20 lots) — structure identique a l'export Oracle.
     app.vacancy.sample_path: '%kernel.project_dir%/data/fixtures/vacancy/VACANCES_202608241509.csv'

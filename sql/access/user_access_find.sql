@@ -1,0 +1,10 @@
+SELECT
+    a.CODE_UTI,
+    a.AGENCE,
+    a.SERVICE,
+    a.IS_ADMIN,
+    a.IS_ACTIVE,
+    a.DATE_CREATE,
+    a.DATE_MAJ
+FROM ACCESS_USER_INDICATIS a
+WHERE UPPER(a.CODE_UTI) = UPPER(:user_id)

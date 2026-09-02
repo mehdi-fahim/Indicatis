@@ -31,22 +31,31 @@ final class ReadOnlyConnection extends AbstractConnectionMiddleware
 
     public function prepare(string $sql): Statement
     {
-        $this->guard->assertIsReadOnly($sql);
+        $this->assertAllowedSql($sql);
 
         return parent::prepare($sql);
     }
 
     public function query(string $sql): Result
     {
-        $this->guard->assertIsReadOnly($sql);
+        $this->assertAllowedSql($sql);
 
         return parent::query($sql);
     }
 
     public function exec(string $sql): int|string
     {
-        $this->guard->assertIsReadOnly($sql);
+        $this->assertAllowedSql($sql);
 
         return parent::exec($sql);
+    }
+
+    private function assertAllowedSql(string $sql): void
+    {
+        if ($this->guard->isReadOnly($sql) || $this->guard->isAccessMaintenance($sql)) {
+            return;
+        }
+
+        $this->guard->assertIsReadOnly($sql);
     }
 }

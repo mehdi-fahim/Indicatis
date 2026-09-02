@@ -80,6 +80,34 @@ final class OracleQueryRunner
     }
 
     /**
+     * Ecriture autorisee uniquement sur ACCESS_USER_INDICATIS (verrou SQL).
+     *
+     * @param array<string, mixed> $parameters
+     * @param array<string, mixed> $types
+     *
+     * @throws OracleQueryException
+     */
+    public function executeStatement(
+        string $sql,
+        array $parameters,
+        array $types,
+        QueryContext $context,
+    ): int {
+        $startedAt = microtime(true);
+
+        try {
+            $this->applyCallTimeout();
+            $affected = $this->connection->executeStatement($sql, $parameters, $types);
+        } catch (DbalException $exception) {
+            throw $this->fail($exception, $context, $sql, $parameters, $startedAt);
+        }
+
+        $this->logSuccess($context, $startedAt, $affected);
+
+        return $affected;
+    }
+
+    /**
      * @param array<string, mixed> $parameters
      * @param array<string, mixed> $types
      *

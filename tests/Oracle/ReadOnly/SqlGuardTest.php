@@ -122,4 +122,23 @@ final class SqlGuardTest extends TestCase
         self::assertTrue($this->guard->isReadOnly('SELECT 1 FROM dual'));
         self::assertFalse($this->guard->isReadOnly('DELETE FROM t'));
     }
+
+    public function testAccessMaintenanceUpdateIsAllowed(): void
+    {
+        $sql = <<<'SQL'
+            UPDATE ACCESS_USER_INDICATIS
+            SET AGENCE = :agence, IS_ADMIN = 1, IS_ACTIVE = 1, DATE_MAJ = SYSDATE
+            WHERE CODE_UTI = :code_uti
+            SQL;
+
+        $this->guard->assertIsAccessMaintenance($sql);
+        self::assertTrue($this->guard->isAccessMaintenance($sql));
+    }
+
+    public function testAccessMaintenanceRejectsOtherTables(): void
+    {
+        $this->expectException(WriteOperationBlockedException::class);
+
+        $this->guard->assertIsAccessMaintenance('UPDATE MGUTI SET MGUTI_ETA = \'I\' WHERE MGUTI_COD = \'X\'');
+    }
 }

@@ -23,10 +23,12 @@ services:
     # please note that last definitions always *replace* previous ones
 
     App\Admin\AdminDirectoryRepositoryInterface: '@App\Admin\OracleAdminDirectoryRepository'
+    App\Security\Access\UserAccessRepositoryInterface: '@App\Security\Access\OracleUserAccessRepository'
 
     App\Indicator\Vacancy\VacancyIndicatorProviderInterface: '@App\Indicator\Vacancy\VacancyOracleDataProvider'
 
 when@test:
     services:
         App\Admin\AdminDirectoryRepositoryInterface: '@App\Admin\ConfigAdminDirectoryRepository'
+        App\Security\Access\UserAccessRepositoryInterface: '@App\Security\Access\ConfigUserAccessRepository'
         App\Indicator\Vacancy\VacancyIndicatorProviderInterface: '@App\Indicator\Vacancy\VacancySampleDataProvider'

@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier acces — Indicatis{% endblock %}
+
+{% block body %}
+    <div class="mx-auto max-w-3xl space-y-6">
+        {% include 'admin/_partials/header.html.twig' with {
+            title: record.code,
+            description: 'Modifier le perimetre Indicatis de ' ~ record.displayName ~ '.',
+            count: 1,
+        } %}
+
+        <section class="panel p-6">
+            {{ form_start(form, { attr: { class: 'space-y-4' } }) }}
+                {{ form_row(form.agency) }}
+                {{ form_row(form.service) }}
+                <div class="grid gap-4 sm:grid-cols-2">
+                    {{ form_row(form.isAdmin) }}
+                    {{ form_row(form.isActive) }}
+                </div>
+                <div class="flex gap-3 pt-2">
+                    {{ form_widget(form.submit) }}
+                    <a href="{{ path('app_admin_access') }}" class="btn-secondary">Annuler</a>
+                </div>
+            {{ form_end(form) }}
+        </section>
+    </div>
+{% endblock %}

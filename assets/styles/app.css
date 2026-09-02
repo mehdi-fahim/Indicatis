@@ -82,6 +82,40 @@
         @apply transition hover:bg-brand-50/40;
     }
 
+    .access-filter-bar {
+        @apply flex flex-wrap items-end gap-x-3 gap-y-2;
+    }
+
+    .access-filter-field {
+        @apply min-w-0 flex-1 basis-[7.5rem] sm:basis-[8.5rem] lg:basis-[9rem];
+    }
+
+    .access-filter-field label {
+        @apply mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-ink-500;
+    }
+
+    .access-filter-field input,
+    .access-filter-field select {
+        @apply w-full rounded-md border border-ink-200 bg-white px-2 py-1.5 text-xs text-ink-800 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500/30;
+    }
+
+    .access-filter-actions {
+        @apply flex shrink-0 items-center gap-1.5;
+    }
+
+    .access-filter-actions .btn-primary,
+    .access-filter-actions .btn-secondary {
+        @apply px-2.5 py-1.5 text-xs;
+    }
+
+    .access-toggle {
+        @apply size-4 cursor-pointer rounded border-ink-300 text-brand-600 focus:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .access-toggle-cell {
+        @apply text-center;
+    }
+
     .badge {
         @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
     }

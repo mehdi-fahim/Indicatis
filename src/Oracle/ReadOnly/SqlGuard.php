@@ -94,6 +94,55 @@ final class SqlGuard
     }
 
     /**
+     * Seule exception au verrou lecture seule : maintenance de ACCESS_USER_INDICATIS.
+     *
+     * @throws WriteOperationBlockedException si la requete ne cible pas cette table
+     */
+    public function assertIsAccessMaintenance(string $sql): void
+    {
+        $normalized = trim($this->normalize($sql));
+
+        if ('' === $normalized) {
+            throw WriteOperationBlockedException::emptyStatement();
+        }
+
+        if (str_contains(rtrim($normalized, "; \t\n\r"), ';')) {
+            throw WriteOperationBlockedException::multipleStatements($sql);
+        }
+
+        $leading = $this->leadingKeyword($normalized);
+
+        if ('UPDATE' !== $leading) {
+            throw WriteOperationBlockedException::notAReadStatement($leading ?? '?', $sql);
+        }
+
+        if (!$this->containsKeyword($normalized, 'ACCESS_USER_INDICATIS')) {
+            throw WriteOperationBlockedException::forbiddenKeyword('ACCESS_USER_INDICATIS', $sql);
+        }
+
+        foreach (self::FORBIDDEN_KEYWORDS as $keyword) {
+            if ('UPDATE' === $keyword) {
+                continue;
+            }
+
+            if ($this->containsKeyword($normalized, $keyword)) {
+                throw WriteOperationBlockedException::forbiddenKeyword($keyword, $sql);
+            }
+        }
+    }
+
+    public function isAccessMaintenance(string $sql): bool
+    {
+        try {
+            $this->assertIsAccessMaintenance($sql);
+
+            return true;
+        } catch (WriteOperationBlockedException) {
+            return false;
+        }
+    }
+
+    /**
      * Remplace commentaires, chaines et identifiants quotes par une espace.
      *
      * Le parcours unique est indispensable : traiter les chaines et les
